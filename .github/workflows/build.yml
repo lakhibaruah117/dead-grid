@@ -19,8 +19,8 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - uses: actions/cache@v4
         with: { path: DeadGrid/Library, key: "lib-ios-${{ github.run_id }}", restore-keys: lib-ios- }
-      - uses: game-ci/unity-builder@v6
-        with: { projectPath: DeadGrid, targetPlatform: iOS, buildMethod: Builder.IOS, allowDirtyBuild: true, versioning: None }
+      - uses: game-ci/unity-builder@v4
+        with: { projectPath: DeadGrid, targetPlatform: iOS, buildMethod: Builder.IOS, allowDirtyBuild: true, versioning: None, containerRegistryImageVersion: "4" }
       - name: Pack the Xcode project
         run: sudo tar -C DeadGrid/build -czf xcode.tgz iOS && ls -la xcode.tgz
       - uses: actions/upload-artifact@v4
@@ -53,8 +53,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with: { path: DeadGrid/Library, key: "lib-linux-${{ github.run_id }}", restore-keys: lib-linux- }
-      - uses: game-ci/unity-builder@v6
-        with: { projectPath: DeadGrid, targetPlatform: StandaloneLinux64, buildMethod: Builder.Linux, allowDirtyBuild: true, versioning: None }
+      - uses: game-ci/unity-builder@v4
+        with: { projectPath: DeadGrid, targetPlatform: StandaloneLinux64, buildMethod: Builder.Linux, allowDirtyBuild: true, versioning: None, containerRegistryImageVersion: "4" }
       - name: Take pictures
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libvulkan1 >/dev/null
