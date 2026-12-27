@@ -2,7 +2,7 @@
 // noise that is looked up and not worked out.
 import * as T from 'three';
 const C = T.ShaderChunk;
-export const SH = { s: { value: null }, t: { value: null } }, N = { value: null }, GLOW = { value: 1 }, SNOW = { value: 1 }, TIME = { value: 0 };
+export const SH = { s: { value: null }, t: { value: null } }, N = { value: null }, GLOW = { value: 1 }, SNOW = { value: 1 }, GRASS = { value: 0 }, TIME = { value: 0 };
 C.shadowmap_pars_fragment += `
 #if defined(USE_SHADOWMAP)
 uniform highp sampler2DShadow shS,shT;
