@@ -1,0 +1,59 @@
+using System; using System.Collections; using System.Collections.Generic; using System.IO; using UnityEngine; using UnityEngine.Rendering; using UnityEngine.Rendering.Universal; using Random = UnityEngine.Random;
+namespace DG
+{
+    public class Game : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Go() { new GameObject("Game").AddComponent<Game>(); }
+        public City city; public Hero hero; public Cam cam; public readonly List<Zombie> zeds = new List<Zombie>(); readonly Stack<Zombie> shelf = new Stack<Zombie>(); readonly List<Zombie> off = new List<Zombie>(); public int kills; public float loud, red; public bool fire; Hud hud; Light sun, flash; readonly List<Light> pool = new List<Light>(); LineRenderer line; ParticleSystem blood, snow; int when; float night, lampT; public int want = 26; bool ready; readonly Dictionary<string, AudioClip> snd = new Dictionary<string, AudioClip>(); readonly List<AudioSource> src = new List<AudioSource>(); int si; Transform crowd; static readonly Vector3 Start0 = new Vector3(300, 0, -512); string test = ""; float testT = -1; readonly List<float> marks = new List<float>();
+        IEnumerator Start()
+        {
+            Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0; Screen.sleepTimeout = SleepTimeout.NeverSleep; hud = new Hud(this); hud.Say("Loading the city..."); yield return null;
+            var C = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>(); C.gameObject.AddComponent<AudioListener>(); C.nearClipPlane = .12f; C.farClipPlane = 260; C.allowMSAA = true; var cd = C.GetUniversalAdditionalCameraData(); cd.renderPostProcessing = true; cd.renderShadows = true; var L = new float[32]; L[8] = 42; L[9] = 95; C.layerCullDistances = L; C.layerCullSpherical = true; cam = new Cam(C);
+            var V = new GameObject("Look").AddComponent<Volume>(); V.isGlobal = true; V.sharedProfile = Resources.Load<VolumeProfile>("dg/Look"); sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowBias = .6f; sun.shadowNormalBias = .6f; RenderSettings.sun = sun; RenderSettings.fog = false; RenderSettings.skybox = Resources.Load<Material>("dg/Sky");
+            city = new GameObject("City").AddComponent<City>(); city.Build(); hud.Say("Loading what stands in it..."); yield return null; city.Furnish(); hud.Say("Waking the dead..."); yield return null; People.Load(); yield return null; crowd = new GameObject("Crowd").transform; hero = new Hero(crowd) { p = Start0 }; city.Push(ref hero.p, .4f);
+            for (int i = 0; i < 8; i++) { var l = new GameObject("lamp").AddComponent<Light>(); l.type = LightType.Point; l.range = 13; l.shadows = LightShadows.None; l.enabled = false; pool.Add(l); } flash = new GameObject("flash").AddComponent<Light>(); flash.type = LightType.Point; flash.range = 12; flash.color = new Color(1, .75f, .4f); flash.enabled = false;
+            var soft = Resources.Load<Material>("dg/Soft"); line = new GameObject("shot").AddComponent<LineRenderer>(); line.sharedMaterial = soft; line.startWidth = .012f; line.endWidth = .03f; line.enabled = false; blood = Dust("blood", soft, 300); snow = Dust("snow", soft, 900); var sm = snow.main; sm.loop = true; sm.startLifetime = 5; sm.startSpeed = 0; sm.startSize = new ParticleSystem.MinMaxCurve(.012f, .034f); sm.startColor = new Color(.85f, .9f, 1, .75f); sm.gravityModifier = 0; var sh = snow.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(26, .5f, 26); var ve = snow.velocityOverLifetime; ve.enabled = true; ve.space = ParticleSystemSimulationSpace.World; ve.x = new ParticleSystem.MinMaxCurve(-.9f, .2f); ve.y = new ParticleSystem.MinMaxCurve(-1.7f, -1.1f); ve.z = new ParticleSystem.MinMaxCurve(-.4f, .4f); var se = snow.emission; se.enabled = true; se.rateOverTime = 150; snow.Play();
+            foreach (var a in Resources.LoadAll<AudioClip>("dg/snd")) snd[a.name] = a; for (int i = 0; i < 12; i++) { var s = new GameObject("voice").AddComponent<AudioSource>(); s.spatialBlend = 1; s.minDistance = 3; s.maxDistance = 45; s.rolloffMode = AudioRolloffMode.Linear; s.playOnAwake = false; src.Add(s); } if (snd.TryGetValue("night", out var mu)) { var s = gameObject.AddComponent<AudioSource>(); s.clip = mu; s.loop = true; s.volume = .28f; s.Play(); }
+            Hour(0); for (int i = 0; i < want; i++) Spawn(true); hud.Say(""); ready = true; Resources.UnloadUnusedAssets(); if (Array.IndexOf(Environment.GetCommandLineArgs(), "-shots") >= 0) StartCoroutine(Shots());
+        }
+        ParticleSystem Dust(string n, Material m, int max) { var o = new GameObject(n); var p = o.AddComponent<ParticleSystem>(); p.Stop(); var q = p.main; q.playOnAwake = false; q.maxParticles = max; q.simulationSpace = ParticleSystemSimulationSpace.World; q.loop = false; q.gravityModifier = 1; var e = p.emission; e.enabled = false; var s = p.shape; s.enabled = false; var r = o.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; return p; }
+        // three hours of the day: bright winter noon, the last sun, night with lamps
+        public void Hour(int k)
+        {
+            when = k; Vector3 e = k == 0 ? new Vector3(34, 222, 0) : k == 1 ? new Vector3(9, 238, 0) : new Vector3(48, 140, 0); sun.transform.rotation = Quaternion.Euler(e); night = k == 2 ? 1 : k == 1 ? .45f : 0;
+            sun.color = k == 0 ? new Color(1, .95f, .87f) : k == 1 ? new Color(1, .62f, .33f) : new Color(.55f, .68f, 1); sun.intensity = k == 0 ? 2.5f : k == 1 ? 2.3f : .32f;
+            Color S = k == 0 ? new Color(.62f, .74f, .95f) : k == 1 ? new Color(.42f, .42f, .62f) : new Color(.055f, .075f, .13f), M = k == 0 ? new Color(.46f, .5f, .58f) : k == 1 ? new Color(.44f, .34f, .35f) : new Color(.04f, .05f, .08f), G = k == 0 ? new Color(.3f, .31f, .34f) : k == 1 ? new Color(.22f, .18f, .19f) : new Color(.025f, .028f, .04f), F = k == 0 ? new Color(.68f, .74f, .82f) : k == 1 ? new Color(.86f, .55f, .4f) : new Color(.045f, .06f, .095f), T = k == 0 ? new Color(.25f, .42f, .72f) : k == 1 ? new Color(.2f, .24f, .45f) : new Color(.01f, .014f, .035f);
+            Shader.SetGlobalVector("_DGSky", S); Shader.SetGlobalVector("_DGMid", M); Shader.SetGlobalVector("_DGGround", G); Shader.SetGlobalVector("_DGFog", F); Shader.SetGlobalVector("_DGTop", T); Shader.SetGlobalFloat("_DGDens", k == 0 ? .0085f : k == 1 ? .0105f : .013f); Shader.SetGlobalFloat("_DGLit", night); Shader.SetGlobalFloat("_DGSnow", .72f); Shader.SetGlobalVector("_DGSun", -sun.transform.forward); Shader.SetGlobalVector("_DGSunC", sun.color * (k == 2 ? .12f : k == 1 ? 1.1f : .7f)); lampT = 0;
+        }
+        public void Next() => Hour((when + 1) % 3);
+        public void Again() { hero.hp = 100; hero.p = Start0; city.Push(ref hero.p, .4f); foreach (var z in zeds) off.Add(z); hud.Toast("You died. " + kills + " killed. Try again."); kills = 0; }
+        public void Shelve(Zombie z) { if (!off.Contains(z)) off.Add(z); }
+        void Spawn(bool any)
+        {
+            for (int i = 0; i < 24; i++) { float a = Random.value * 6.283f, d = Random.Range(any ? 12f : 24f, 44f); var q = hero.p + new Vector3(Mathf.Sin(a) * d, 0, Mathf.Cos(a) * d); if (!any && Vector3.Dot((q - hero.p) / d, cam.c.transform.forward) > .3f && city.Sees(hero.p, q)) continue; var o = q; if (city.Push(ref q, .5f) && (q - o).sqrMagnitude > 1) continue; var z = shelf.Count > 0 ? shelf.Pop() : new Zombie(crowd); z.Rise(q); zeds.Add(z); return; }
+        }
+        public void Play(string n, Vector3 p, float v) { if (!snd.TryGetValue(n, out var c) || src.Count == 0) return; var s = src[si++ % src.Count]; s.transform.position = p + Vector3.up * 1.4f; s.clip = c; s.volume = v; s.pitch = Random.Range(.94f, 1.06f); s.Play(); }
+        public void Blood(Vector3 p, Vector3 d) { var e = new ParticleSystem.EmitParams(); for (int i = 0; i < 14; i++) { e.position = p; e.velocity = d * Random.Range(.8f, 3.4f) + Random.insideUnitSphere * 1.3f + Vector3.up * .6f; e.startLifetime = Random.Range(.3f, .7f); e.startSize = Random.Range(.03f, .13f); e.startColor = new Color(.22f, .01f, .008f, .85f); blood.Emit(e, 1); } }
+        public void Flash(Vector3 a, Vector3 b) { flash.transform.position = a; flash.intensity = 28; flash.enabled = true; line.enabled = true; line.SetPosition(0, a); line.SetPosition(1, b); line.startColor = new Color(1, .85f, .5f, .9f); line.endColor = new Color(1, .85f, .5f, .15f); var e = new ParticleSystem.EmitParams { position = a, velocity = Vector3.zero, startLifetime = .05f, startSize = .42f, startColor = new Color(1, .8f, .45f, .95f) }; blood.Emit(e, 1); }
+        void Update()
+        {
+            hud.Tick(Time.unscaledDeltaTime); if (!ready) return; float dt = Mathf.Min(.05f, Time.deltaTime); loud -= dt; red = Mathf.MoveTowards(red, 0, dt * 1.6f); fire = hud.fire; if (hud.look != Vector2.zero) cam.Turn(hud.look); if (testT >= 0) Bench();
+            hero.Tick(dt, this, testT >= 0 ? new Vector2(0, 1) : hud.stick, fire); cam.Tick(dt, this); var cp = cam.c.transform.position; foreach (var z in zeds) z.Tick(dt, this, cp); foreach (var z in off) if (zeds.Remove(z)) { z.b.root.gameObject.SetActive(false); shelf.Push(z); } off.Clear(); if (zeds.Count < want && Time.frameCount % 12 == 0) Spawn(false);
+            if (flash.enabled) { flash.intensity -= dt * 420; if (flash.intensity <= 0) { flash.enabled = false; line.enabled = false; } } snow.transform.position = cp + cam.c.transform.forward * 7 + Vector3.up * 5.5f; lampT -= dt; if (lampT <= 0) { lampT = .5f; Lamps(cp + cam.c.transform.forward * 10); }
+        }
+        void Lamps(Vector3 at) { city.lamps.Sort((a, b) => (a.p - at).sqrMagnitude.CompareTo((b.p - at).sqrMagnitude)); for (int i = 0; i < pool.Count; i++) { bool on = night > .2f && i < city.lamps.Count; pool[i].enabled = on; if (!on) continue; var l = city.lamps[i]; pool[i].transform.position = l.p; pool[i].color = l.c; pool[i].intensity = l.i * .16f * night; } }
+        // sixty seconds of the same walk, counted picture by picture
+        public void StartTest() { if (testT >= 0) return; marks.Clear(); testT = 0; hero.p = Start0; city.Push(ref hero.p, .4f); want = 40; }
+        void Bench()
+        {
+            testT += Time.unscaledDeltaTime; if (testT > 2) marks.Add(Time.unscaledDeltaTime); cam.Turn(new Vector2(Time.deltaTime * 14, 0)); hero.hp = 100; if (testT < 32) return; testT = -1; want = 26; marks.Sort(); float s = 0; foreach (var m in marks) s += m; float low = marks[Mathf.Clamp((int)(marks.Count * .99f), 0, marks.Count - 1)];
+            test = $"TEST: {marks.Count / s:0} FPS, slowest 1%: {1 / low:0} FPS\n{SystemInfo.deviceModel}  {SystemInfo.graphicsDeviceType}  {Screen.width}x{Screen.height}"; hud.Result(test); try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "test.txt"), test); } catch { }
+        }
+        IEnumerator Shots()
+        {
+            string d = Path.Combine(Directory.GetCurrentDirectory(), "shots"); Directory.CreateDirectory(d); hud.Hide(true); Vector3[] P = { new Vector3(300, 0, -512), new Vector3(300, 0, -470), new Vector3(381, 0, -512), new Vector3(340, 0, -512) }; int n = 0;
+            for (int h = 0; h < 3; h++) for (int i = 0; i < P.Length; i++) { Hour(h); hero.p = P[i]; hero.hp = 100; city.Push(ref hero.p, .4f); cam.yaw = i * 90 + 10; cam.pitch = 3; for (int f = 0; f < 25; f++) { hero.hp = 100; yield return null; } hud.fire = i == 1; for (int f = 0; f < 14; f++) yield return null; ScreenCapture.CaptureScreenshot(Path.Combine(d, $"s{n++}_{h}.png")); yield return null; yield return null; hud.fire = false; }
+            Debug.Log($"SHOTS DONE tris {city.tris} things {city.things} boxes {city.boxes.Count} lamps {city.lamps.Count}"); yield return new WaitForSeconds(1); Application.Quit();
+        }
+    }
+}

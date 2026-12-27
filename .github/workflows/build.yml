@@ -1,0 +1,66 @@
+name: Dead Grid
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+concurrency: { group: unity, cancel-in-progress: true }
+permissions: { contents: write }
+env:
+  UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+  UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+  UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Are the three secrets there
+        run: |
+          for k in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do [ -n "${!k}" ] || { echo "::error::Secret $k is missing"; exit 1; }; done
+      - name: Room on the disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/cache@v4
+        with: { path: DeadGrid/Library, key: "lib-ios-${{ github.run_id }}", restore-keys: lib-ios- }
+      - uses: game-ci/unity-builder@v4
+        with: { projectPath: DeadGrid, targetPlatform: iOS, buildMethod: Builder.IOS, allowDirtyBuild: true, versioning: None }
+      - name: Pack the Xcode project
+        run: sudo tar -C DeadGrid/build -czf xcode.tgz iOS && ls -la xcode.tgz
+      - uses: actions/upload-artifact@v4
+        with: { name: xcode, path: xcode.tgz, retention-days: 3 }
+  iphone:
+    needs: export
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: xcode }
+      - name: Build without a signature
+        run: |
+          tar xzf xcode.tgz && cd iOS && find . -name "*.sh" -exec chmod +x {} + ; chmod -R +x Il2CppOutputProject 2>/dev/null || true
+          xcodebuild -version
+          set -o pipefail; xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ENABLE_BITCODE=NO build | tee ../x.log | grep -E "error|warning: Run|BUILD" | tail -40
+          cd .. && A=$(find iOS/dd/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1) && mkdir Payload && cp -R "$A" Payload/ && zip -qry Dead_Grid_Unity.ipa Payload && ls -la Dead_Grid_Unity.ipa
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone, path: "*.ipa\nx.log" }
+      - name: Put it where a phone can fetch it
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "u${{ github.run_number }}" Dead_Grid_Unity.ipa -R "${{ github.repository }}" -t "Dead Grid Unity ${{ github.run_number }}" -n "iPhone app, for Sideloadly"
+  look:
+    needs: iphone
+    if: always() && needs.export.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: DeadGrid/Library, key: "lib-linux-${{ github.run_id }}", restore-keys: lib-linux- }
+      - uses: game-ci/unity-builder@v4
+        with: { projectPath: DeadGrid, targetPlatform: StandaloneLinux64, buildMethod: Builder.Linux, allowDirtyBuild: true, versioning: None }
+      - name: Take pictures
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libvulkan1 >/dev/null
+          sudo chown -R $USER DeadGrid/build && cd DeadGrid/build/Linux && chmod +x dg
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" ./dg -force-vulkan -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -shots -logFile run.log || true
+          tail -60 run.log; ls shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: look, path: "DeadGrid/build/Linux/shots\nDeadGrid/build/Linux/run.log" }
