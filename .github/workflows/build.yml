@@ -60,7 +60,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 imagemagick >/dev/null
           sudo chown -R $USER DeadGrid/build && cd DeadGrid/build/Linux && chmod +x dg
-          timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" ./dg -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -shots -logFile run.log || true
+          timeout 1300 xvfb-run -a -s "-screen 0 960x540x24" ./dg -force-glcore -screen-width 960 -screen-height 540 -screen-fullscreen 0 -shots -logFile run.log || true
           grep -v "^\[Vulkan\|^$" run.log | tail -70; ls shots
       - if: always()
         name: Keep the pictures on a branch of their own
