@@ -8,6 +8,7 @@ env:
   UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
 jobs:
   export:
+    if: "!contains(github.event.head_commit.message, '[look]')"
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -45,8 +46,8 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "u${{ github.run_number }}" Dead_Grid_Unity.ipa -R "${{ github.repository }}" -t "Dead Grid Unity ${{ github.run_number }}" -n "iPhone app, for Sideloadly"
   look:
-    needs: iphone
-    if: always() && needs.export.result == 'success'
+    needs: export
+    if: always() && needs.export.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -57,10 +58,12 @@ jobs:
         with: { projectPath: DeadGrid, targetPlatform: StandaloneLinux64, buildMethod: Builder.Linux, allowDirtyBuild: true, versioning: None, containerRegistryImageVersion: "4" }
       - name: Take pictures
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libvulkan1 >/dev/null
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 imagemagick >/dev/null
           sudo chown -R $USER DeadGrid/build && cd DeadGrid/build/Linux && chmod +x dg
-          timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" ./dg -force-vulkan -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -shots -logFile run.log || true
-          tail -60 run.log; ls shots
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" ./dg -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -shots -logFile run.log || true
+          grep -v "^\[Vulkan\|^$" run.log | tail -70; ls shots
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: look, path: "DeadGrid/build/Linux/shots\nDeadGrid/build/Linux/run.log" }
+        name: Keep the pictures on a branch of their own
+        run: |
+          mkdir -p /tmp/p && cp DeadGrid/build/Linux/run.log /tmp/p/ && for f in DeadGrid/build/Linux/shots/*.png; do [ -f "$f" ] && convert "$f" -quality 88 /tmp/p/$(basename "$f" .png).jpg || cp "$f" /tmp/p/ || true; done
+          cd /tmp/p && git init -qb look && git config user.name build && git config user.email build@users.noreply.github.com && git add -A && git commit -qm "${{ github.sha }}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look
