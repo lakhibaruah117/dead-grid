@@ -7,7 +7,7 @@ const tl = new T.TextureLoader(), C = new T.Color(), O = new T.Object3D(), M = n
 export async function loadReal() { await Promise.all(SHEETS.map(async s => { const [J, t] = await Promise.all([fetch(`d/${s}.json`).then(r => r.json()), typed(`t/${s}.webp`, 'image/webp').then(u => tl.loadAsync(u))]); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; tex[s] = t; mat[s] = realMat(t);
   for (const n in J) { const o = J[n]; REAL[n] = { sheet: s, n: o.n, b: o.b, s: o.s, p: new Int16Array(b64(o.p)), q: new Int8Array(b64(o.q)), u: new Uint16Array(b64(o.u)), a: new Uint8Array(b64(o.a)), c: new Uint8Array(b64(o.c)), i: new Uint16Array(b64(o.i)) }; } })); }
 /* k: what it is (0 plain, 1 paint, 2 glass, 3 front lamp, 4 rear lamp), how open to the sky, lamps on, how much snow */
-function realMat(map) { const m = new T.MeshLambertMaterial({ map, vertexColors: true }); m.onBeforeCompile = s => { base(s); s.uniforms.uSnow = SNOW; s.uniforms.uGlow = GLOW; s.uniforms.tN = N;
+function realMat(map, loc) { const m = new T.MeshLambertMaterial({ map, vertexColors: true }); m.onBeforeCompile = s => { base(s); s.uniforms.uSnow = SNOW; s.uniforms.uGlow = GLOW; s.uniforms.tN = N;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 k;varying vec4 vK;varying vec3 vW;varying vec3 vWn;').replace('#include <project_vertex>', `#include <project_vertex>\nvK=vec4(k.x,k.y/255.,k.z,k.w/128.);{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvW=(modelMatrix*q).xyz;vWn=normalize(mat3(modelMatrix)*n);}`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uSnow,uGlow;uniform sampler2D tN;varying vec4 vK;varying vec3 vW;varying vec3 vWn;float gls;`).replace('#include <color_fragment>', `#include <color_fragment>
   float paint=step(.5,vK.x)*step(vK.x,1.5),glass=step(1.5,vK.x)*step(vK.x,2.5),lampF=step(2.5,vK.x)*step(vK.x,3.5),lampR=step(3.5,vK.x);vec3 raw=diffuseColor.rgb;{vec3 a=abs(vWn);vec2 uv=a.y>a.x&&a.y>a.z?vW.xz:a.x>a.z?vW.zy:vW.xy;vec4 t=texture2D(tN,uv*.31);float n=t.r;vec3 b=raw;
@@ -18,7 +18,9 @@ function realMat(map) { const m = new T.MeshLambertMaterial({ map, vertexColors:
     #if NUM_POINT_LIGHTS>0
     for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 l=pointLights[i].position+vViewPosition;float d=length(l);vec3 H=normalize(l/d+vd);sh+=pointLights[i].color*pow(max(dot(normal,H),0.),60.)/(d*d+2.)*.45;}
     #endif
-    outgoingLight+=sh*gls*.8;}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'real'; return m; }
+    outgoingLight+=sh*gls*.8;}\n#include <opaque_fragment>`); }; if (loc) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.vertexShader = s.vertexShader.replace('varying vec3 vWn;', 'varying vec3 vWn;varying vec3 vLn;varying vec3 vR;').replace('vW=(modelMatrix*q).xyz;', 'vR=(modelMatrix*q).xyz;vW=q.xyz;vLn=n;'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vWn;', 'varying vec3 vWn;varying vec3 vLn;varying vec3 vR;').replace('vec3 a=abs(vWn)', 'vec3 a=abs(vLn)').replace('cameraPosition-vW', 'cameraPosition-vR'); }; } m.customProgramCacheKey = () => 'real' + (loc ? 1 : 0); return m; }
+/* for what drives about: dirt and snow stay where they are on it */
+export const moving = m => m.userData.loc ??= realMat(m.map, 1);
 /* one bag for each sheet */
 export class Bag { constructor() { this.L = {}; }
   add(n, x, y, z, ry = 0, o = {}) { const r = REAL[n]; if (!r) return console.error('no model ' + n); O.position.set(x, y, z); O.rotation.set(o.rx ?? 0, ry, o.rz ?? 0, 'YXZ'); O.scale.setScalar(o.s ?? 1); if (o.sy) O.scale.y *= o.sy; if (o.sx) O.scale.x *= o.sx; O.updateMatrix(); (this.L[r.sheet] ??= []).push({ r, m: O.matrix.clone(), c: o.c, all: o.all, on: o.on ? 1 : 0, sn: o.sn ?? 1 }); return this; }
