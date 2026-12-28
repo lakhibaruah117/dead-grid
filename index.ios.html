@@ -83,6 +83,12 @@ body.open #ammo i{font-style:normal;opacity:.65;margin-left:6px}body.open #say{b
 
 body:has(#book[style*="flex"]) #ui,body:has(#ask[style*="flex"]) #ui .btn,body:has(#ask[style*="flex"]) #acts{opacity:0}
 body:has(#pick[style*="flex"]) #ui,body:has(#stop[style*="flex"]) #ui,body:has(.sheet[style*="flex"]) #big{opacity:0}
+/* what a thumb must not cover sits at the top; what a thumb must hit answers well beyond its edge */
+#vit{left:auto;bottom:auto;right:calc(var(--er) + 222px);top:var(--et);align-items:center;gap:4px}#vit .h{width:50px;height:50px;margin-right:3px}#vit .h b{font-size:18px}
+body.open #obj{max-width:min(30vw,300px)}body.open .hud>div:last-child{gap:12px!important}body.open #pz,body.open #bB{position:relative;width:48px;height:48px;touch-action:none}body.open .scr{height:48px;border-radius:24px}#pz svg,#bB svg{width:25px;height:25px}
+#pz::before,#bB::before,.btn::before,#bkx::before,#skip::before,.act::before{content:"";position:absolute;inset:-7px;border-radius:inherit}#bB::before{inset:-20px -6px -22px -8px;border-radius:0}#pz::before{inset:-20px -60px -22px -6px;border-radius:0}#skip,.act{position:relative}#skip::before,#bkx::before{inset:-16px -40px -18px -22px;border-radius:0}.act::before{inset:-3px -8px}
+body.open #say{top:calc(var(--et) + 62px)}body.open #toast{top:calc(var(--et) + 62px)}body.open #boss{top:auto;bottom:calc(var(--eb) + 4px)}
+@media (orientation:portrait){#vit{right:auto;left:var(--el);top:calc(var(--et) + 134px)}body.open #obj{max-width:36vw}body.open #team{left:calc(var(--el) + 206px)}body.open #say{top:calc(var(--et) + 196px)}body.open #boss{bottom:auto;top:calc(var(--et) + 266px)}body.open .hud>div:last-child{width:112px}body.open #toast{top:calc(var(--et) + 118px)}}
 </style>
 <script>self.__app='ios';self.__keep=t=>{try{webkit.messageHandlers.keep.postMessage(t)}catch(e){}};</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script></head>
