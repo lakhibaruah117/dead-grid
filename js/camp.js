@@ -5,6 +5,7 @@ import { Bag, REAL } from './real.js';
 import { HOME, FOLK, mid, snowAt } from './world.js';
 import * as TL from './tale.js';
 import * as BASE from './base.js';
+import { fitFor } from './look.js';
 let A, W; export const use = (a, w) => { A = a; W = w; };
 /* ---- stations: where, what each step costs, what it gives ---- */
 export const ST = {
@@ -61,7 +62,7 @@ export const JOBS = { rest: 'Rest', guard: 'Guard', farm: 'Farmer', wood: 'Woodc
 export const people = () => Object.keys(W.p), working = j => people().filter(k => W.p[k].job === j && !W.p[k].hurt && !W.team.includes(k)), nameOf = k => A.CREW[k]?.n ?? W.p[k]?.n ?? k, first = k => nameOf(k).split(' ')[0], skill = (k, j) => (SKILL[k] ?? W.p[k].sk) === j ? 1.5 : 1, model = k => A.CREW[k] ? k : W.p[k].m;
 const DO = { farm: ['garden', 'hoe', 0, 1.25], wood: ['wood', 'chop', 0, 1.0], mine: ['mine', 'mine', 0, -1.1], cook: ['kitchen', 'cook', 0, 1.25], heal: ['clinic', 'kneel', 0, 1.5], build: ['shop', 'build', 2.2, 1.6], craft: ['shop', 'hammer', 0, .95] };
 export const folk = []; export function clearFolk() { for (const f of folk) f.gone(); folk.length = 0; }
-export function muster() { clearFolk(); if (!L.tiles.get(HOME.k)?.done) return; const cnt = {}, night = W.t % 24 > 21.5 || W.t % 24 < 5.6; let gi = 0, ri = 0; for (const k of people()) { if (W.team.includes(k) || W.p[k].out || folk.length > 15) continue; const p = W.p[k], j = p.hurt ? 'hurt' : p.job, f = new A.Fighter(model(k), HOME.x, HOME.z, first(k)); f.pk = k; f.noGun = true; if (A.CREW[k]) f.arm(A.CREW[k].gun); let x, z, yaw = rnd(6.28), work = null; const T0 = guns.filter(g => g.tower); const site = Object.keys(W.site)[0];
+export function muster() { clearFolk(); if (!L.tiles.get(HOME.k)?.done) return; const cnt = {}, night = W.t % 24 > 21.5 || W.t % 24 < 5.6; let gi = 0, ri = 0; for (const k of people()) { if (W.team.includes(k) || W.p[k].out || folk.length > 15) continue; const p = W.p[k], j = p.hurt ? 'hurt' : p.job, f = new A.Fighter(model(k), HOME.x, HOME.z, first(k)); f.pk = k; if (!A.CREW[k]) f.rig.fit = fitFor(p, Object.values(W.p)); f.noGun = true; if (A.CREW[k]) f.arm(A.CREW[k].gun); let x, z, yaw = rnd(6.28), work = null; const T0 = guns.filter(g => g.tower); const site = Object.keys(W.site)[0];
       if (j === 'guard') { const t = T0[gi++]; f.arm(p.gun ?? (A.CREW[k]?.gun) ?? 'rifle'); f.noGun = false; if (t) { x = t.x; z = t.z; f.lift = t.h; f.post = t; } else { x = HOME.cx + (gi & 1 ? 2.4 : -12.6); z = HOME.cz + (gi & 1 ? -12.4 : 5); } yaw = Math.atan2(x - HOME.x, z - HOME.z); }
       else if (night || j === 'rest' || j === 'scout' || j === 'hurt' || NEED[j] && !lv(NEED[j]) && j !== 'build') { const a = 1.1 + ri++ * 1.02, d = 1.75 + (ri > 5 ? .9 : 0); x = HOME.cx + 4 + Math.sin(a) * d; z = HOME.cz + 3 + Math.cos(a) * d; yaw = a + Math.PI; work = ri % 3 === 1 ? 'warm' : ri % 3 === 2 ? 'talk' : 'eat'; }
       else { let [st, w, dx, dz] = DO[j]; if (j === 'build' && site) { st = site; dx = -1.5; dz = 2.0; } const n = cnt[st + j] = (cnt[st + j] ?? 0) + 1, [px, pz] = ST[st].at; const side = [[0, 0], [2.3, .1], [-2.3, .1], [1.2, 1.1]][(n - 1) % 4]; x = HOME.cx + px + dx + side[0]; z = HOME.cz + pz + dz + side[1]; yaw = j === 'mine' ? 0 : j === 'wood' && n > 1 ? Math.PI : Math.PI; if (j === 'farm' && n === 1) yaw = Math.PI; work = w; if (j === 'wood' && n % 2 === 0) work = 'saw'; }
