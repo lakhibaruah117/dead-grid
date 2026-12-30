@@ -5,7 +5,8 @@ const C = T.ShaderChunk;
 export const SH = { s: { value: null }, t: { value: null } }, N = { value: null }, NG = { value: null }, GLOW = { value: 1 }, SNOW = { value: 1 }, GRASS = { value: 0 }, TIME = { value: 0 };
 C.shadowmap_pars_fragment += `
 #if defined(USE_SHADOWMAP)
-uniform highp sampler2DShadow shS,shT;
+#define AIR
+uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW;uniform sampler2D aN;
 float shH(highp sampler2DShadow m,vec2 z,float bias,float rad,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;vec2 t=rad/z;return(texture(m,q)+texture(m,vec3(q.xy+t*vec2(-.9,-.35),q.z))+texture(m,vec3(q.xy+t*vec2(.35,-.9),q.z))+texture(m,vec3(q.xy+t*vec2(.9,.35),q.z))+texture(m,vec3(q.xy+t*vec2(-.35,.9),q.z)))*.2;}
 #endif
 `;
@@ -15,8 +16,27 @@ swap('lights_fragment_begin', 'getShadow( directionalShadowMap[ i ], directional
 swap('lights_fragment_begin', '\t\tRE_Direct( directLight,', '\t\tif(directLight.visible&&directLight.color.r+directLight.color.g+directLight.color.b>.002)RE_Direct( directLight,');
 /* a lamp that is off costs nothing: asked once for the lamp, not worked out for every dot */
 C.lights_fragment_begin = C.lights_fragment_begin.replace(/(pointLight = pointLights\[ i \];)([\s\S]*?)(\n\t\}\n\t#pragma unroll_loop_end)/, '$1if(pointLight.color.r+pointLight.color.g>0.){$2}$3').replace(/(spotLight = spotLights\[ i \];)([\s\S]*?)(\n\t\}\n\t#pragma unroll_loop_end)/, '$1if(spotLight.color.r+spotLight.color.g>0.){$2\n}$3'); if (C.lights_fragment_begin.split('Light.color.g>0.').length !== 3) console.error('look: lamps');
-export const base = s => { s.uniforms.shS = SH.s; s.uniforms.shT = SH.t; };
-T.MeshLambertMaterial.prototype.onBeforeCompile = function (s) { s.uniforms.shS = SH.s; s.uniforms.shT = SH.t; };
+/* the air between the eye and the ground: pale and cold towards the far edge of the picture, thicker in snow and fog. Then the colours of the whole picture, pulled
+   together the way a film is. Both are a few sums at the end of what is drawn anyway, no second pass over the screen.
+   aC: colour of the air, how much of it everywhere. aD: from which depth to which, how much there. aG: tint, how much colour is left. aS: what lies in the dark */
+export const AIR = { C: { value: new T.Vector4() }, D: { value: new T.Vector4(20, 30, 0, 0) }, G: { value: new T.Vector4(1, 1, 1, 1) }, S: { value: new T.Vector4() }, W: { value: new T.Vector4() } };
+C.tonemapping_fragment = `#if defined(TONE_MAPPING)&&defined(AIR)
+{float z=smoothstep(aD.x,aD.y,vViewPosition.z);gl_FragColor.rgb=mix(gl_FragColor.rgb,aC.rgb,min(.96,aC.w+aD.z*z));}
+#endif
+${C.tonemapping_fragment}
+#if defined(TONE_MAPPING)&&defined(AIR)
+{vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.2126,.7152,.0722)),k=max(0.,1.-l*3.2);gl_FragColor.rgb=mix(vec3(l),c,aG.w)*aG.rgb+aS.rgb*k*k;}
+#endif`;
+/* clouds go over the land: the sun comes and goes softly, one look into the noise. aW: how far they have drifted, how deep their shadow is */
+swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+#ifdef AIR
+if(aW.z>.01){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;directLight.color*=1.-aW.z*smoothstep(.49,.66,texture2D(aN,q.xz*.0062+aW.xy).a);}
+#endif`);
+const V4 = new T.Vector4(), airs = { clear: [.012, .14], snow: [.026, .28], fog: [.09, .52], storm: [.07, .44], rain: [.03, .26] };
+// day: 1 at noon, 0 at night. wx: the weather, d: how far the eye is, warm: a low sun
+export function air(day, wx, d, dt, warm = 0, inside = 0) { const k = 1 - Math.exp(-dt * 1.2), [a, b] = airs[wx] ?? airs.clear, o = 1 - inside * .85, w = AIR.W.value; w.x -= dt * .0042; w.y += dt * .0016; w.z += ((inside ? 0 : ({ clear: .42, snow: .34, rain: .3, fog: .4, storm: .45 }[wx] ?? .12)) * day - w.z) * k; const  m = (p, q) => p + (q - p) * day; AIR.C.value.lerp(V4.set(m(.012, .60) + warm * .10, m(.024, .675) - warm * .02, m(.032, .72) - warm * .08, a * o * m(.7, 1)), k); { const D = AIR.D.value; D.x = d * .93; D.y = d * 1.30; D.z += ((b + (1 - day) * .12) * o - D.z) * k; } AIR.G.value.lerp(V4.set(m(.95, .995) + warm * .03, 1, m(1.02, 1.01) - warm * .02, m(.74, .84)), k); AIR.S.value.lerp(V4.set(m(.0010, .002), m(.0036, .007), m(.0052, .009), 0), k); }
+export const base = s => { const u = s.uniforms; u.shS = SH.s; u.shT = SH.t; u.aC = AIR.C; u.aD = AIR.D; u.aG = AIR.G; u.aS = AIR.S; u.aW = AIR.W; u.aN = N; };
+T.MeshLambertMaterial.prototype.onBeforeCompile = function (s) { base(s); };
 export function shadowRoom(r, l, size, k) { const s = l.shadow; s.mapSize.set(size, size); if (s.map) { s.map.depthTexture.dispose(); s.map.dispose(); } const d = new T.DepthTexture(size, size, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; s.map = new T.WebGLRenderTarget(size, size, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RedFormat, type: T.UnsignedByteType, depthTexture: d }); s.camera.updateProjectionMatrix(); SH[k].value = d; r.setRenderTarget(s.map); r.clear(); r.setRenderTarget(null); }
 /* noise that repeats: red three layers of soft lumps, green fine lumps, blue long strokes, alpha other lumps */
 { const S = 256, d = new Uint8Array(S * S * 4), grid = (n, m, s) => { const g = new Float32Array(n * m); let q = s; for (let i = 0; i < g.length; i++) { q = (q * 16807) % 2147483647; g[i] = q / 2147483647; } return (u, v) => { const x = u * n, y = v * m, i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const G = (p, q) => g[((q % m + m) % m) * n + (p % n + n) % n]; return (G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b; }; }; const a = [grid(8, 8, 11), grid(16, 16, 23), grid(33, 33, 5), grid(64, 64, 77)], f = [grid(40, 40, 9), grid(90, 90, 31)], st = [grid(6, 48, 3), grid(14, 110, 15)], o = [grid(7, 7, 91), grid(15, 15, 17), grid(31, 31, 44)]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, v = y / S, i = (y * S + x) * 4; d[i] = 255 * (a[0](u, v) * .5 + a[1](u, v) * .27 + a[2](u, v) * .15 + a[3](u, v) * .08); d[i + 1] = 255 * (f[0](u, v) * .6 + f[1](u, v) * .4); d[i + 2] = 255 * (st[0](u, v) * .5 + st[1](u, v) * .5); d[i + 3] = 255 * (o[0](u, v) * .55 + o[1](u, v) * .28 + o[2](u, v) * .17); } const t = N.value = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
