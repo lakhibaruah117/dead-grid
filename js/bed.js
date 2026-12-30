@@ -6,7 +6,7 @@ import { SKIN, skinOn } from './skin.js';
 import { NOISE } from './props.js';
 import { TRK, TC, ON } from './trail.js';
 const BL = 64, st = { on: true, k: 1, live: false, painted: 0 }; export { st as bed };
-let G = null, rt = null, D = 0, NX = 48, NZ = 28, x0 = 0, z0 = 0, have = false, lvl = 0, sn = [], lite = null, W = 0, H = 0; const sc = new T.Scene(), cam = new T.Camera(), L = new Map(), uB = { a: { value: null }, b: { value: null }, s: { value: new T.Vector2() } }, uR = { value: new T.Vector4() };
+let G = null, rt = null, D = 0, NX = 48, NZ = 28, x0 = 0, z0 = 0, have = false, lvl = 0, sn = [], lite = null, W = 0, H = 0; const sc = new T.Scene(), cam = new T.Camera(), L = new Map(), uL = { value: 0 }, uB = { a: { value: null }, b: { value: null }, s: { value: new T.Vector2() } }, uR = { value: new T.Vector4() };
 export const glsl = g => { G = g; };
 function paint(uG) { return new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, blending: T.NoBlending, glslVersion: T.GLSL3, uniforms: { ...uG, tN: N, tQ: NG, uT: TIME, uSnow: SNOW, uGrass: GRASS, tT: { value: null }, uTC: TC, uOn: { value: 0 }, tC: { value: null }, tK: { value: null }, uR },
   vertexShader: 'uniform vec4 uR;out vec2 vG;out vec3 vU;void main(){vec4 q=modelMatrix*vec4(position,1.);vG=q.xz;vec3 n=normalize(mat3(modelMatrix)*normal);vU=vec3(n.x/max(n.y,.3),q.y,n.z/max(n.y,.3));gl_Position=vec4((q.xz-uR.xy)*uR.zw*2.-1.,0.,1.);}',
@@ -35,10 +35,11 @@ const P = new T.Vector3(), box = [0, 0, 0, 0]; function foot(c) { let a = 1e9, b
 const WIDE = [40, 66];
 // once a picture, before anything is drawn
 export function update(r, c) { const big = st.k > 0 ? 48 : 32; if (big !== NX) { NX = big; NZ = big === 48 ? 28 : 19; D = 0; have = false; } const f = st.on && L.size ? foot(c) : null; let l = -1; if (f) for (let i = 0; i < WIDE.length; i++) { const m = WIDE[i] / NX, k = i === lvl ? 1 : .94; if (f[1] - f[0] < (NX - 2) * m * k && f[3] - f[2] < (NZ - 2) * m * k) { l = i; break; } }
-  st.live = l >= 0; if (l >= 0) { room(); lite ??= light(); const d = W / WIDE[l]; if (d !== D) { D = d; lvl = l; have = false; uB.s.value.set(D / W, D / H); } const m = BL / D, x = Math.round((f[0] + f[1]) / 2 / m - NX / 2), z = Math.round((f[2] + f[3]) / 2 / m - NZ / 2), was = r.getRenderTarget(), ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; const s = SNOW.value + GRASS.value;
+  st.live = l >= 0; uL.value = l >= 0 ? 1 : 0; if (l >= 0) { room(); lite ??= light(); const d = W / WIDE[l]; if (d !== D) { D = d; lvl = l; have = false; uB.s.value.set(D / W, D / H); } const m = BL / D, x = Math.round((f[0] + f[1]) / 2 / m - NX / 2), z = Math.round((f[2] + f[3]) / 2 / m - NZ / 2), was = r.getRenderTarget(), ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; const s = SNOW.value + GRASS.value;
     if (!have || Math.abs(x - x0) >= NX || Math.abs(z - z0) >= NZ) { put(r, x, z, NX, NZ); have = true; }
     else { const dx = x - x0, dz = z - z0; if (dz) { const n = Math.abs(dz); put(r, x0, dz > 0 ? z0 + NZ : z, NX, n); } if (dx) { const n = Math.abs(dx); put(r, dx > 0 ? x0 + NX : x, z, n, NZ); }
       for (const t of L.values()) if (t.fresh) { const a = Math.max(x, Math.floor(t.x0 / m)), b = Math.min(x + NX, Math.ceil(t.x1 / m)), e = Math.max(z, Math.floor(t.z0 / m)), g = Math.min(z + NZ, Math.ceil(t.z1 / m)); put(r, a, e, b - a, g - e); }
       let n = 0, w = 0, wi = -1; for (let i = 0; i < NX; i++) { const q = Math.abs((sn[mod(x + i, NX)] ?? -9) - s); if (q > w) { w = q; wi = i; } } if (w > .3) put(r, x, z, NX, NZ); else if (w > .005) for (let i = 0; i < NX && n < (w > .05 ? 4 : 1); i++) { const j = (wi + i) % NX; if (Math.abs((sn[mod(x + j, NX)] ?? -9) - s) > .005) { put(r, x + j, z, 1, NZ); n++; } } }
     x0 = x; z0 = z; for (const t of L.values()) t.fresh = false; r.setRenderTarget(was); r.autoClear = ac; r.shadowMap.autoUpdate = sh; }
   for (const t of L.values()) { const m = l >= 0 && !(t.wet && SNOW.value < .755) ? lite : t.full; if (t.ms[0].material !== m) for (const q of t.ms) q.material = m; } }
+export const sheet = { ...uB, l: uL };

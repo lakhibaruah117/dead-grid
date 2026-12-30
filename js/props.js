@@ -22,7 +22,8 @@ export class Geo {
   pop() { this.m = this.st.pop(); return this; }
   kind(sn = 1, much = 0, grain = .3, rust = 0, skin = 0) { this.kd = [sn, much, Math.min(grain, 1) + 2 * skin, rust]; return this; }
   // a scrap that lies on the ground
-  scrap(x, y, z, w, d, a, c) { const k = this.col(c, .3), s = Math.sin(a), q = Math.cos(a), P = [[-w, d], [w, d], [w, -d], [-w, -d]].map(([u, v]) => this.v(x + (u * q + v * s) / 2, y, z + (v * q - u * s) / 2, 0, 1, 0, k)); this.i.push(P[0], P[1], P[2], P[0], P[2], P[3]); return this; }
+  scrap(x, y, z, w, d, a, c) { const k = this.col(c, .3), s = Math.sin(a), q = Math.cos(a), h = Math.abs(Math.sin(x * 91.7 + z * 37.3)), m = Math.min(w, d), e = (.10 + .28 * h) * m, f = .18 * (h - .5), pt = (u, v, t, nx, nz) => this.v(x + (u * q + v * s) / 2, y + t, z + (v * q - u * s) / 2, nx * q + nz * s, 1, nz * q - nx * s, k);
+    /* folded once, one corner up, torn at an edge */ const A = [pt(-w, d * (.86 + f), e, .55, 0), pt(w * f, d, 0, .55, 0), pt(w * (f - .1), -d * .94, 0, .55, 0), pt(-w * .9, -d, e * .5, .55, 0)], B = [pt(w * f, d, 0, -.4, .2), pt(w, d * .9, e * .7, -.4, .2), pt(w * .93, -d * (.8 - f), e * .15, -.4, .2), pt(w * (f - .1), -d * .94, 0, -.4, .2)]; for (const P of [A, B]) this.i.push(P[0], P[2], P[1], P[0], P[3], P[2]); return this; }
   v(x, y, z, nx, ny, nz, c) { V.set(x, y, z).applyMatrix4(this.m); NV.set(nx, ny, nz).transformDirection(this.m); this.p.push(V.x, V.y, V.z); this.n.push(NV.x, NV.y, NV.z); this.c.push(c[0], c[1], c[2]); this.k.push(...this.kd); return this.p.length / 3 - 1; }
   col(c, j = 0) { C.set(c); const f = 1 + (this.r() - .5) * j; return [C.r * f, C.g * f, C.b * f]; }
   // a box with its edges taken off; the edges catch the light
