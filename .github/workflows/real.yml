@@ -17,3 +17,22 @@ jobs:
       - name: Put it where a phone can fetch it
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "real-${{ github.run_number }}" Dead_Grid_Real.ipa -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease -t "Dead Grid Real ${{ github.run_number }}" -n "iPhone app, for Sideloadly"
+  try:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open it on a pretended iPhone and look
+        run: |
+          set -e; A=DeadGridReal.app; mkdir -p "$A" pic; cp -R real/game "$A/game"; cp real/files.json real/ios/Info.plist real/ios/Icon60@*.png "$A/"
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' "$A/Info.plist"
+          xcrun -sdk iphonesimulator swiftc -O -target arm64-apple-ios16.4-simulator real/ios/main.swift -o "$A/DeadGridReal"
+          codesign -s - "$A"; xcrun simctl list devices available | grep iPhone
+          D=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | tail -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl boot $D; xcrun simctl bootstatus $D -b > /dev/null
+          xcrun simctl install $D "$A"; xcrun simctl launch $D com.deadgrid.street
+          for i in 1 2 3 4; do sleep 30; xcrun simctl io $D screenshot pic/$i.png; done
+          xcrun simctl spawn $D log show --last 4m --style compact --predicate 'process CONTAINS "DeadGridReal" OR process CONTAINS "WebContent"' 2>/dev/null | grep -iE "error|fault|jetsam|terminat" | tail -60 > pic/log.txt || true
+          xcrun simctl spawn $D launchctl list | grep -i -E "deadgrid|WebContent" >> pic/log.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pic, path: pic, retention-days: 3 }
