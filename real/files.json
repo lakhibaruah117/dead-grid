@@ -1,5 +1,5 @@
 {
-"v": 1,
+"v": 2,
 "files": {
 "CREDITS.txt": "e7d2fae04262b0041b8119049555a5e0398e3787820295f6bce490c6bb54d846",
 "LICENSE-ez-tree.txt": "20e4afadfb10c67952b3d73cd2982d21d165ab4ae82b0dd9e4d6f2166ee349b6",
@@ -14,7 +14,6 @@
 "js/world.js": "c8edb0df971050bb84e1eef0347669b6916db7e8fbeaf2bb667c5c7ccc126572",
 "lib/BufferGeometryUtils.js": "fda7e946b8e0b5ab39b779206589e7a1079a22eb24efb89d7223e03fdfb1f751",
 "lib/GLTFLoader.js": "adbbafe8ce40416525b6be0ee5cac0d3782482bcf0122c8ca8ec1ffa77d3440b",
-"lib/SkeletonUtils.js": "0761b1e003917b215d25dd81439d854b36034b5a57ce84c2cfe3b02428d7b253",
 "lib/three.core.min.js": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de",
 "lib/three.module.min.js": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6",
 "m/anim.bin": "7cf2c4daa22d89c1764a7f7f88b780db51e9ce61f0da979bf10c148b9b87acdd",
