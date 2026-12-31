@@ -130,8 +130,8 @@ export function matter(kind, o = {}) {
       #endif
       // headlights, two to a car, and the red behind
       for(int i=0;i<3;i++){float on=abs(uHp[i].w);if(on<=.01)continue;vec3 f=uHd[i].xyz,o=vWp-uHp[i].xyz;float al=dot(o,f);if(al>46.||al<-9.||dot(o,o)>2300.)continue;vec3 rt=vec3(f.z,0.,-f.x)*uHd[i].w;vec3 sum=vec3(0.);
-        if(al>0.){vec3 dr=normalize(f+vec3(0.,-.075,0.));for(int s=0;s<2;s++){vec3 d=o-(s==0?rt:-rt);float r2=dot(d,d);vec3 l=d*inversesqrt(r2);float co=dot(l,dr);sum+=vec3(1.,.94,.84)*(smoothstep(.900,.985,co)+smoothstep(.972,.997,co)*1.3)*max(0.,dot(Nw,-l)*.82+.18)*30./(r2+1.);}}
-        else{vec3 d=o+f*uHp[i].w*0.;d=vWp-(uHp[i].xyz-f*4.9);float bk=dot(d,-f);if(bk>-.2&&uHp[i].w>0.){float r2=dot(d,d);sum+=vec3(1.,.03,.015)*max(0.,dot(Nw,-d*inversesqrt(r2+.01))*.7+.3)*1.1/(r2+.7);}}
+        if(al>0.){vec3 dr=normalize(f+vec3(0.,-.075,0.));for(int s=0;s<2;s++){vec3 d=o-(s==0?rt:-rt);float r2=dot(d,d);vec3 l=d*inversesqrt(r2);float co=dot(l,dr);sum+=vec3(1.,.94,.84)*(smoothstep(.900,.985,co)+smoothstep(.972,.997,co)*1.3)*max(0.,dot(Nw,-l)*.82+.18)*(1.+2.2*max(0.,Nw.y))*170./(r2+14.);}}
+        else{vec3 d=o+f*uHp[i].w*0.;d=vWp-(uHp[i].xyz-f*4.9);float bk=dot(d,-f);if(bk>-.2&&uHp[i].w>0.){float r2=dot(d,d);sum+=vec3(1.,.03,.015)*max(0.,dot(Nw,-d*inversesqrt(r2+.01))*.7+.3)*.2/(r2+.6);}}
         reflectedLight.directDiffuse+=sum*on*material.diffuseColor;}
       for(int i=0;i<2;i++){if(uPo[i].w<=0.)continue;vec3 d=uPo[i].xyz-vWp;float r2=dot(d,d);d*=inversesqrt(r2);reflectedLight.directDiffuse+=(i==0?vec3(1.,.03,.05):vec3(.05,.12,1.))*material.diffuseColor*max(0.,dot(Nw,d)*.8+.2)*uPo[i].w/(r2+4.);}
       if(uTo.w>0.){vec3 d=uTo.xyz-vWp;float r2=dot(d,d);vec3 l=d*inversesqrt(r2);float co=dot(-l,uTd),k=smoothstep(.905,.972,co)*.75+smoothstep(.965,.995,co)*.9+smoothstep(.70,.95,co)*.05;if(k>.001){directLight.direction=normalize((viewMatrix*vec4(l,0.)).xyz);directLight.color=vec3(1.,.95,.86)*uTo.w*k/(r2+1.2)*smoothstep(1600.,200.,r2);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}
