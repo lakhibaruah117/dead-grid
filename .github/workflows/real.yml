@@ -1,0 +1,19 @@
+name: Dead Grid Real
+on: { push: { branches: [claude/project-thread-jrold3], paths: ["real/ios/**", ".github/workflows/real.yml"] } }
+permissions: { contents: write }
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build without a signature
+        run: |
+          set -e; A=Payload/DeadGridReal.app; mkdir -p "$A"; cp -R real/game "$A/game"; cp real/ios/Info.plist real/ios/Icon60@*.png "$A/"
+          cp real/files.json "$A/"
+          xcrun -sdk iphoneos swiftc -O -target arm64-apple-ios16.4 real/ios/main.swift -o "$A/DeadGridReal"
+          plutil -convert binary1 "$A/Info.plist"; plutil -lint "$A/Info.plist"; file "$A/DeadGridReal"
+          zip -qry Dead_Grid_Real.ipa Payload; ls -la Dead_Grid_Real.ipa
+      - name: Put it where a phone can fetch it
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "real-${{ github.run_number }}" Dead_Grid_Real.ipa -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease -t "Dead Grid Real ${{ github.run_number }}" -n "iPhone app, for Sideloadly"

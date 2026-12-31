@@ -1,0 +1,31 @@
+DEAD GRID: ONE STREET (sample)
+What came from others, and on what terms.
+
+People and their movement
+  Microsoft Rocketbox avatars and animations, (c) 2020 Microsoft Corporation. MIT licence.
+  Clothes and skin were changed for this sample.
+
+Cars and things (Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/)
+All were made lighter, and their pictures packed anew.
+  "2001 Crown Victoria Police Interceptor Game Prop" and "2001 Crown Victoria Taxi Game Prop" by haoliu95
+  "Daewoo - Nexia\Cielo" by SevKa
+  "Low Poly Car - Chevrolet C10 Pickup 1963" by roh3d
+  "Burned-out Cars" by kryik1023
+  "M16 Assault Rifle" by jeandiz
+  "Military Tactical Backpack" by liamch
+  "American fire hydrant" by Fayruso
+  "dumpster" by YJ_
+  "Dumpster (Old and weathered)" by thethieme
+  "Jersey Barrier" by emran.bayati
+  "Trash Bag v2 free" by JuliaSanzio
+  "Green City Trash Can" by Raffey
+  "Bench" by sparkb
+
+Surfaces and sky
+  Brick, plaster, concrete, planks, asphalt, paving and snow, and the sky "Snowy Hillside": Poly Haven. CC0.
+
+Code
+  three.js, (c) 2010-2025 three.js authors. MIT licence.
+  Spruce needles: from Dead Grid's own tree sheet, drawn with EZ-Tree (MIT licence).
+
+Sounds are Dead Grid's own. The street, its houses, signs, lamps and snow are built by the sample's own code.
