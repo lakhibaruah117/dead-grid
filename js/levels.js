@@ -183,14 +183,18 @@ export const G_HEAD = `varying vec2 vG;varying vec3 vU;uniform sampler2D tA,tD,t
     
     #ifdef BAKE
     if(uSnow>.01||vU.y>.0){const float qe=.045;gH=SH(vG);gS=vec2(gH-SH(vG+vec2(qe,0.)),gH-SH(vG+vec2(0.,qe)))/qe;}
-    vec3 sn=mix(vec3(.69,.74,.85),vec3(.86,.885,.93),smoothstep(-.20,.24,gH+gn(vG*1.3)*.04))*(.985+.03*c.b);
+    /* the land under the snow: long swells the wind has shaped, and hollows where the snow lies grey */
+    float dn=0.;if(uSnow>.01&&uIn<.5){
+    #define DU(p) (texture2D(tN,(p)*vec2(.0135,.0175)+.17).r*1.55+texture2D(tN,(p)*vec2(.021,.050)+.61).a*.42)
+    dn=DU(vG);gS+=vec2(dn-DU(vG+vec2(.9,0.)),dn-DU(vG+vec2(0.,.9)))*1.15*(1.-co)*(1.-wd);dn=smoothstep(.78,1.22,dn);}
+    vec3 sn=mix(vec3(.66,.72,.82),vec3(.86,.89,.935),smoothstep(-.20,.24,gH+gn(vG*1.3)*.04))*(.985+.03*c.b);if(uSnow>.01)sn*=mix(vec3(.80,.86,.92),vec3(1.02),mix(1.,dn,(1.-co)*(1.-wd)));
     #else
     vec3 sn=mix(vec3(.68,.73,.84),vec3(.86,.885,.93),smoothstep(.25,.72,a.r*.65+b.r*.35))*(.955+.09*c.b);
     #endif
     vec2 gx=dFdx(vG),gy=dFdy(vG);
     #define SX(l) textureGrad(tC,vec3(vG*SZ[l],float(l)),gx*SZ[l],gy*SZ[l]).rgb*3.34
     #define SN(l) (textureGrad(tK,vec3(vG*SZ[l],float(l)),gx*SZ[l],gy*SZ[l]).rg*2.-1.)*vec2(1.,-1.)
-    int hl=co>.5?7:a.a*.7+b.r*.3>.56?9:10;vec3 hx=vec3(1.),fx=vec3(1.),wx=vec3(1.);vec2 hn=vec2(0.),fn=vec2(0.),wn=vec2(0.);float s1=smoothstep(1.02-uSnow*1.3,1.32-uSnow*1.3,a.r*.62+b.r*.38+.02-pr.r*.10)*step(.01,uSnow);if(uSnow>.01||vU.y>.0){wx=SX(11);wn=SN(11);}float hq=max(wd,co);if(hq>.01){hx=SX(hl);hn=SN(hl);}if(hq<.99&&uIn<.5&&s1<.985){fx=mix(SX(12),SX(13),smoothstep(.42,.6,a.a*.6+b.r*.4));fx=mix(vec3(dot(fx,vec3(.3,.59,.11))),fx,.45);fn=SN(13);}
+    int hl=co>.5?7:a.a*.7+b.r*.3>.56?9:10;vec3 hx=vec3(1.),fx=vec3(1.),wx=vec3(1.);vec2 hn=vec2(0.),fn=vec2(0.),wn=vec2(0.);float s1=smoothstep(1.02-uSnow*1.3,1.32-uSnow*1.3,a.r*.62+b.r*.38+.02-pr.r*.10)*step(.01,uSnow);if(uSnow>.01||vU.y>.0){wx=SX(11);wn=SN(11);/* the wind has swept some places down to the grass */ if(uIn<.5&&max(wd,co)<.5&&vU.y<.02){float bl=texture2D(tN,vG*.0105+.37).a*.55+texture2D(tN,vec2(vG.x*.035+vG.y*.012,vG.y*.13)+.2).r*.33+b.g*.05+c.g*.05-.05;s1*=1.-.80*smoothstep(.675,.765,bl);}}float hq=max(wd,co);if(hq>.01){hx=SX(hl);hn=SN(hl);}if(hq<.99&&uIn<.5&&s1<.985){fx=mix(SX(12),SX(13),smoothstep(.42,.6,a.a*.6+b.r*.4));fx=mix(vec3(dot(fx,vec3(.3,.59,.11))),fx,.45);fn=SN(13);}
     sn*=mix(vec3(1.),wx,.05);sn*=mix(vec3(1.),vec3(.60,.67,.80),pr.r*.95);sn+=pr.g*(1.-pr.r)*.035;vec3 as=mix(vec3(.112,.120,.145),vec3(.192,.197,.219),b.r)*(.9+.2*c.g)*hx;as=mix(as,as*.7,smoothstep(.60,.70,b.a)*.5);
     vec2 tl=abs(fract(vG/mix(3.2,1.2,uIn))-.5);float jo=smoothstep(.485,.497,max(tl.x,tl.y));vec3 ct=mix(vec3(.36,.36,.38),vec3(.47,.46,.46),b.r)*(.94+.12*c.g)*hx;ct=mix(ct,mix(vec3(.40,.42,.42),vec3(.55,.55,.52),step(.5,fract(floor(vG.x/1.2)*.5+floor(vG.y/1.2)*.5)))*(.75+.4*b.r),uIn);ct*=1.-.45*jo*uIn;
     vec3 iw=mix(vec3(.165,.205,.245),vec3(.47,.535,.59),smoothstep(.42,.68,a.a*.6+b.r*.4));if(ic>.002){float wv=textureGrad(tN,vG*vec2(.09,.15)+vec2(uT*.012,uT*.03),gx*vec2(.09,.15),gy*vec2(.09,.15)).r*.6+textureGrad(tN,vG*vec2(.21,.33)-vec2(uT*.02,uT*.011),gx*vec2(.21,.33),gy*vec2(.21,.33)).a*.4;vec3 op=mix(vec3(.030,.052,.064),vec3(.088,.128,.140),smoothstep(.3,.72,wv));op+=vec3(.50,.56,.58)*smoothstep(.67,.74,wv)*.45;{float sh=smoothstep(.84,.5,q.b),w2=sin(q.b*22.-uT*1.1+a.r*9.)*.5+.5;op=mix(op,vec3(.19,.20,.15),smoothstep(.95,.5,q.b)*.55);op=mix(op,vec3(.56,.60,.58),sh*smoothstep(.62,.95,w2*.55+c.g*.55)*.42);}iw=mix(op,iw,smoothstep(.35,.75,uSnow));}iw=mix(iw,vec3(.78,.83,.90),.7*smoothstep(.62,.80,c.b*.5+a.r*.5)*smoothstep(.35,.75,uSnow));

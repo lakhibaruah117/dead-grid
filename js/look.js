@@ -7,7 +7,16 @@ C.shadowmap_pars_fragment += `
 #if defined(USE_SHADOWMAP)
 #define AIR
 uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW;uniform sampler2D aN;
-float shH(highp sampler2DShadow m,vec2 z,float bias,float rad,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;vec2 t=rad/z;return(texture(m,q)+texture(m,vec3(q.xy+t*vec2(-.9,-.35),q.z))+texture(m,vec3(q.xy+t*vec2(.35,-.9),q.z))+texture(m,vec3(q.xy+t*vec2(.9,.35),q.z))+texture(m,vec3(q.xy+t*vec2(-.35,.9),q.z)))*.2;}
+/* a soft edge: five looks first; only where they disagree eight more, turned a little from dot to dot */
+float shH(highp sampler2DShadow m,vec2 z,float bias,float rad,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float an=.7854*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec2 t=rad/z,u=vec2(cos(an),sin(an)),v=vec2(-u.y,u.x);
+#define SQ(p) texture(m,vec3(q.xy+t*(p),q.z))
+float s=texture(m,q)+SQ(u)+SQ(-u)+SQ(v)+SQ(-v);if(s<.01||s>4.99)return s*.2;
+#ifdef LEAFY
+return s*.2;
+#else
+vec2 a=(u+v)*.7071,b=(u-v)*.7071;return(s+SQ(a)+SQ(-a)+SQ(b)+SQ(-b)+SQ(a*.52)+SQ(-a*.52)+SQ(b*.52)+SQ(-b*.52)+SQ(u*.5)+SQ(-u*.5)+SQ(v*.5)+SQ(-v*.5))/17.;
+#endif
+}
 #endif
 `;
 const swap = (k, a, b) => { if (!C[k].includes(a)) console.error('look: ' + k + ' has no ' + a.slice(0, 60)); C[k] = C[k].replaceAll(a, b); };
@@ -21,7 +30,13 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace(/(pointLight = pointLi
    aC: colour of the air, how much of it everywhere. aD: from which depth to which, how much there. aG: tint, how much colour is left. aS: what lies in the dark */
 export const AIR = { C: { value: new T.Vector4() }, D: { value: new T.Vector4(20, 30, 0, 0) }, G: { value: new T.Vector4(1, 1, 1, 1) }, S: { value: new T.Vector4() }, W: { value: new T.Vector4() } };
 C.tonemapping_fragment = `#if defined(TONE_MAPPING)&&defined(AIR)
-{float z=smoothstep(aD.x,aD.y,vViewPosition.z);gl_FragColor.rgb=mix(gl_FragColor.rgb,aC.rgb,min(.96,aC.w+aD.z*z));}
+{vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;
+#ifdef LEAFY
+float w=.5,
+#else
+vec4 wn=texture2D(aN,q.xz*.0165+aW.xy*2.6);float w=wn.r*.62+wn.a*.38,
+#endif
+z=smoothstep(aD.x,aD.y,vViewPosition.z+(w-.5)*aD.w),lo=exp(-max(0.,q.y)*.42);gl_FragColor.rgb=mix(gl_FragColor.rgb,aC.rgb,min(.9,aC.w+aD.z*z*(.45+1.1*w)+aS.w*lo*smoothstep(.50,.74,w)));}
 #endif
 ${C.tonemapping_fragment}
 #if defined(TONE_MAPPING)&&defined(AIR)
@@ -32,9 +47,9 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
 #ifdef AIR
 if(aW.z>.01){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;directLight.color*=1.-aW.z*smoothstep(.49,.66,texture2D(aN,q.xz*.0062+aW.xy).a);}
 #endif`);
-const V4 = new T.Vector4(), airs = { clear: [.012, .14], snow: [.026, .28], fog: [.09, .52], storm: [.07, .44], rain: [.03, .26] };
+const V4 = new T.Vector4(), airs = { clear: [.02, .42, .04], snow: [.035, .66, .10], fog: [.10, .86, .26], storm: [.07, .78, .20], rain: [.04, .38, .08] };
 // day: 1 at noon, 0 at night. wx: the weather, d: how far the eye is, warm: a low sun
-export function air(day, wx, d, dt, warm = 0, inside = 0) { const k = 1 - Math.exp(-dt * 1.2), [a, b] = airs[wx] ?? airs.clear, o = 1 - inside * .85, w = AIR.W.value; w.x -= dt * .0042; w.y += dt * .0016; w.z += ((inside ? 0 : ({ clear: .42, snow: .34, rain: .3, fog: .4, storm: .45 }[wx] ?? .12)) * day - w.z) * k; const  m = (p, q) => p + (q - p) * day; AIR.C.value.lerp(V4.set(m(.012, .60), m(.021, .665), m(.045, .79), a * o * m(.7, 1)), k); { const D = AIR.D.value; D.x = d * .93; D.y = d * 1.30; D.z += ((b + (1 - day) * .12) * o - D.z) * k; } /* the colours stay as they are lit */ AIR.G.value.set(1, 1, 1, 1); AIR.S.value.set(0, 0, 0, 0); }
+export function air(day, wx, d, dt, warm = 0, inside = 0) { const k = 1 - Math.exp(-dt * 1.2), [a, b, e] = airs[wx] ?? airs.clear, o = 1 - inside * .85, w = AIR.W.value; w.x -= dt * .0042; w.y += dt * .0016; w.z += ((inside ? 0 : ({ clear: .42, snow: .34, rain: .3, fog: .4, storm: .45 }[wx] ?? .12)) * day - w.z) * k; const  m = (p, q) => p + (q - p) * day; AIR.C.value.lerp(V4.set(m(.012, .60 - .045 * SNOW.value), m(.021, .665), m(.045, .64 + .125 * SNOW.value), a * o * m(.7, 1)), k); { const D = AIR.D.value; D.x = d * 1.01; D.y = d * 1.21; D.w = d * .10; D.z += (b * m(.62, 1) * o * (.38 + .62 * SNOW.value) - D.z) * k; } /* by day the air takes a little of every colour, and nothing is quite black */ AIR.G.value.set(1, 1, 1, m(1, .95 - .11 * SNOW.value)); AIR.S.value.set(m(0, .014), m(0, .010 + .016 * SNOW.value), m(0, .006 + .030 * SNOW.value), AIR.S.value.w + (e * o * m(.5, 1) - AIR.S.value.w) * k); }
 export const base = s => { const u = s.uniforms; u.shS = SH.s; u.shT = SH.t; u.aC = AIR.C; u.aD = AIR.D; u.aG = AIR.G; u.aS = AIR.S; u.aW = AIR.W; u.aN = N; };
 T.MeshLambertMaterial.prototype.onBeforeCompile = function (s) { base(s); };
 export function shadowRoom(r, l, size, k) { const s = l.shadow; s.mapSize.set(size, size); if (s.map) { s.map.depthTexture.dispose(); s.map.dispose(); } const d = new T.DepthTexture(size, size, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; s.map = new T.WebGLRenderTarget(size, size, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RedFormat, type: T.UnsignedByteType, depthTexture: d }); s.camera.updateProjectionMatrix(); SH[k].value = d; r.setRenderTarget(s.map); r.clear(); r.setRenderTarget(null); }
