@@ -64,7 +64,7 @@ const BODY = {
     float h=no(vWp.xz*.43+vWp.yy*.31).r*.5+no(vWp.xz*1.9+vWp.y*1.1).g*.5;gSnow=smoothstep(.52,.74,nn.y+(h-.5)*.62)*uSnow*snowK;float fr=smoothstep(.45,.95,h+.25*(1.-vWp.y*.5))*.30*snowK;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.67,.74),fr*.55);rough=mix(rough,.8,fr);}`,
   cglass: `{vec3 nn=normalize(vWn)*(gl_FrontFacing?1.:-1.);Nw=nn;float h=no(vWp.xz*.43+vWp.yy*.31).r*.5+no(vWp.xz*1.9+vWp.y*1.1).g*.5;gSnow=smoothstep(.60,.84,nn.y+(h-.5)*.7)*uSnow;float fr=smoothstep(.42,.85,h)*.5;diffuseColor=vec4(mix(vec3(.012,.015,.02),vec3(.6,.66,.74),fr*.5),1.);rough=mix(.05,.6,fr);diffuseColor.a=mix(.62,.86,fr);diffuseColor.a=mix(diffuseColor.a,1.,gSnow);gWet=0.;}`,
   char: `{diffuseColor=vec4(texture2D(map,vMapUv).rgb,1.);if(vMapUv.x<.5)diffuseColor.rgb*=tint;vec3 q=texture2D(normalMap,vMapUv).rgb;vec3 nn=normalize(vWn);Nw=perturb(nn,(q.xy*2.-1.)*1.15);rough=clamp(q.b*1.02,.25,1.);
-    float h=no(vWp.xz*2.3+vWp.y*1.7).g;float s=smoothstep(.62,.95,nn.y*.8+(h-.5)*.7)*.38*snowK;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.85,.92),s);rough=mix(rough,.9,s);}`,
+    float h=no(vWp.xz*2.3+vWp.y*1.7).g;float s=smoothstep(.62,.95,nn.y*.8+(h-.5)*.7)*.38*snowK;if(vMapUv.x>.5&&vMapUv.y>.592&&(vMapUv.x<.587||vMapUv.x<.68&&vMapUv.y>.835)){s=0.;if(vMapUv.x<.587){rough=.75;diffuseColor.rgb*=.6;}}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.85,.92),s);rough=mix(rough,.9,s);}`,
   hair: `{vec4 t=texture2D(map,vMapUv);if(t.a<.42)discard;diffuseColor=vec4(t.rgb,1.);rough=.55;Nw=normalize(vWn)*(gl_FrontFacing?1.:-1.);}`,
   fir: `{vec4 t=texture2D(map,vU);if(t.a<.36)discard;{float l=dot(t.rgb,vec3(.33));vec3 g=t.rgb*t.rgb*vCo*vec3(.62,.86,.90);float sn=smoothstep(.45,.75,no(vWp.xz*.9+vWp.y*.7).g+.25*vWn.y);diffuseColor.rgb=mix(g,vec3(.72,.78,.86)*(.6+l*.6),sn*.75*uSnow);}rough=.9;Nw=normalize(vWn);}`,
 };
@@ -159,6 +159,10 @@ export function matter(kind, o = {}) {
       #endif
       #ifdef K_PROP
       outgoingLight+=glow(vLp)*uGlow;
+      #endif
+      #ifdef K_CHAR
+      // dead eyes catch what light there is
+      if(uGlow>0.){vec2 q=vMapUv-vec2(.632,.932);q.x*=2.;float d=length(q);if(d<.03)outgoingLight+=vec3(.80,.92,.78)*smoothstep(.022,.012,d)*uN*3.*uGlow;}
       #endif
       #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', `{vec3 d=vWp-uEye;float L=length(d);d/=L;float h=exp(-max(0.,uEye.y)*.05)*(1.-exp(-L*max(.004,1.)*FOGK*(1.+.6*exp(-max(0.,vWp.y)*.35))));float sd=pow(max(0.,dot(d,uSun)),6.);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogD,uFogS,sd),clamp(h,0.,1.));}`);
