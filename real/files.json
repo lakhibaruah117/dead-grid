@@ -1,5 +1,5 @@
 {
-"v": 6,
+"v": 7,
 "files": {
 "CREDITS.txt": "e7d2fae04262b0041b8119049555a5e0398e3787820295f6bce490c6bb54d846",
 "LICENSE-ez-tree.txt": "20e4afadfb10c67952b3d73cd2982d21d165ab4ae82b0dd9e4d6f2166ee349b6",
@@ -154,9 +154,9 @@
 "t/pack_c.webp": "63fa11bb34aaf6fb4ea069a0028104a76c12fcd0ef4fa920dac39074f18870f3",
 "t/pack_m.webp": "a9027510caede1fd65187353c8453030c263247dace87139e78f0c8bca1bac80",
 "t/pack_n.webp": "59b7efb4f4044c930a3e42145835ed3b39d967909b15a768ac3be3f7a88860a1",
-"t/pickup_c.webp": "0568fbee684f2d483f804c95fdb9f60c328540112738bf2339c78d4ece4fb6ce",
-"t/pickup_m.webp": "ac43df28fe5f414b5fdbd565c5558ecb8ed66c7a314c92ae993ba92962ed4e80",
-"t/pickup_n.webp": "bd4ee55ba20d5702a7dd6b6daa1c208aa86ff90886617602c09e1390663c37f7",
+"t/pickup_c.webp": "9001137551dd5b77fb985bfb84093fd0d4a51ddccac4fb73f9ac895478bcc430",
+"t/pickup_m.webp": "df18e325c7cc99708fb4f22db91bf7ca27da727e029cc1fde8256e62913476cf",
+"t/pickup_n.webp": "15f5ed00fc8e9596c7a61090dcc8de34fe62230ce4cb4c2bee6618567eb55411",
 "t/police_c.webp": "30dbe88a652d3dd40a8988711b361d47c969c2cf6bc0184b4bdb50801ab9352b",
 "t/police_m.webp": "d7a473ae3b47cc9c23e4538911f0cffb0730a863b607a445dfde9ae269721ff6",
 "t/police_n.webp": "b86a64aeccaf2c3d9c2cc6cfdaf52a6a013a82eb4e3be90132d31b5c83f4e13e",
