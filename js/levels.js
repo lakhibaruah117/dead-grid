@@ -183,15 +183,15 @@ export const G_HEAD = `varying vec2 vG;varying vec3 vU;uniform sampler2D tA,tD,t
     
     #ifdef BAKE
     if(uSnow>.01||vU.y>.0){const float qe=.045;gH=SH(vG);gS=vec2(gH-SH(vG+vec2(qe,0.)),gH-SH(vG+vec2(0.,qe)))/qe;}
-    vec3 sn=mix(vec3(.70,.755,.80),vec3(.865,.885,.895),smoothstep(-.20,.24,gH+gn(vG*1.3)*.04))*(.985+.03*c.b);
+    vec3 sn=mix(vec3(.69,.74,.85),vec3(.86,.885,.93),smoothstep(-.20,.24,gH+gn(vG*1.3)*.04))*(.985+.03*c.b);
     #else
-    vec3 sn=mix(vec3(.70,.75,.80),vec3(.86,.88,.895),smoothstep(.25,.72,a.r*.65+b.r*.35))*(.955+.09*c.b);
+    vec3 sn=mix(vec3(.68,.73,.84),vec3(.86,.885,.93),smoothstep(.25,.72,a.r*.65+b.r*.35))*(.955+.09*c.b);
     #endif
     vec2 gx=dFdx(vG),gy=dFdy(vG);
     #define SX(l) textureGrad(tC,vec3(vG*SZ[l],float(l)),gx*SZ[l],gy*SZ[l]).rgb*3.34
     #define SN(l) (textureGrad(tK,vec3(vG*SZ[l],float(l)),gx*SZ[l],gy*SZ[l]).rg*2.-1.)*vec2(1.,-1.)
     int hl=co>.5?7:a.a*.7+b.r*.3>.56?9:10;vec3 hx=vec3(1.),fx=vec3(1.),wx=vec3(1.);vec2 hn=vec2(0.),fn=vec2(0.),wn=vec2(0.);float s1=smoothstep(1.02-uSnow*1.3,1.32-uSnow*1.3,a.r*.62+b.r*.38+.02-pr.r*.10)*step(.01,uSnow);if(uSnow>.01||vU.y>.0){wx=SX(11);wn=SN(11);}float hq=max(wd,co);if(hq>.01){hx=SX(hl);hn=SN(hl);}if(hq<.99&&uIn<.5&&s1<.985){fx=mix(SX(12),SX(13),smoothstep(.42,.6,a.a*.6+b.r*.4));fx=mix(vec3(dot(fx,vec3(.3,.59,.11))),fx,.45);fn=SN(13);}
-    sn*=mix(vec3(1.),wx,.05);sn*=mix(vec3(1.),vec3(.62,.69,.76),pr.r*.95);sn+=pr.g*(1.-pr.r)*.035;vec3 as=mix(vec3(.115,.120,.130),vec3(.198,.200,.206),b.r)*(.9+.2*c.g)*hx;as=mix(as,as*.7,smoothstep(.60,.70,b.a)*.5);
+    sn*=mix(vec3(1.),wx,.05);sn*=mix(vec3(1.),vec3(.60,.67,.80),pr.r*.95);sn+=pr.g*(1.-pr.r)*.035;vec3 as=mix(vec3(.112,.120,.145),vec3(.192,.197,.219),b.r)*(.9+.2*c.g)*hx;as=mix(as,as*.7,smoothstep(.60,.70,b.a)*.5);
     vec2 tl=abs(fract(vG/mix(3.2,1.2,uIn))-.5);float jo=smoothstep(.485,.497,max(tl.x,tl.y));vec3 ct=mix(vec3(.36,.36,.38),vec3(.47,.46,.46),b.r)*(.94+.12*c.g)*hx;ct=mix(ct,mix(vec3(.40,.42,.42),vec3(.55,.55,.52),step(.5,fract(floor(vG.x/1.2)*.5+floor(vG.y/1.2)*.5)))*(.75+.4*b.r),uIn);ct*=1.-.45*jo*uIn;
     vec3 iw=mix(vec3(.165,.205,.245),vec3(.47,.535,.59),smoothstep(.42,.68,a.a*.6+b.r*.4));if(ic>.002){float wv=textureGrad(tN,vG*vec2(.09,.15)+vec2(uT*.012,uT*.03),gx*vec2(.09,.15),gy*vec2(.09,.15)).r*.6+textureGrad(tN,vG*vec2(.21,.33)-vec2(uT*.02,uT*.011),gx*vec2(.21,.33),gy*vec2(.21,.33)).a*.4;vec3 op=mix(vec3(.030,.052,.064),vec3(.088,.128,.140),smoothstep(.3,.72,wv));op+=vec3(.50,.56,.58)*smoothstep(.67,.74,wv)*.45;{float sh=smoothstep(.84,.5,q.b),w2=sin(q.b*22.-uT*1.1+a.r*9.)*.5+.5;op=mix(op,vec3(.19,.20,.15),smoothstep(.95,.5,q.b)*.55);op=mix(op,vec3(.56,.60,.58),sh*smoothstep(.62,.95,w2*.55+c.g*.55)*.42);}iw=mix(op,iw,smoothstep(.35,.75,uSnow));}iw=mix(iw,vec3(.78,.83,.90),.7*smoothstep(.62,.80,c.b*.5+a.r*.5)*smoothstep(.35,.75,uSnow));
     vec3 sd=mix(vec3(.46,.37,.23),vec3(.62,.52,.35),smoothstep(.3,.7,b.r*.55+a.r*.45))*(.86+.28*c.g);vec3 hard=mix(as,ct,co);float hs=max(wd,co);
@@ -199,10 +199,10 @@ export const G_HEAD = `varying vec2 vG;varying vec3 vU;uniform sampler2D tA,tD,t
     /* a thin dusting: grains of snow that the wind left lying in the asphalt */
     if(uSnow>.02&&uIn<.5){float du=smoothstep(.30,.62,dv)*smoothstep(-.10,.42,gr+gn(vec2(wp.x*1.6,wp.y*6.))*.5);hard=mix(hard,sn*.88,du*.32*uSnow);hard*=1.-.16*(1.-du)*uSnow;}
     #endif
-    vec3 g=mix(mix(mix(mix(vec3(.155,.150,.145),vec3(.135,.132,.080),uGrass),vec3(.215,.202,.128),uGrass*smoothstep(.35,.7,b.r*.6+a.a*.4))*(.8+.4*c.g)*fx,sn,s1),mix(hard,sn,drift*.94),hs);g=mix(g,mix(sd,g,smoothstep(.35,.9,uSnow)*.8),uSand*(1.-hs));g=mix(g,mix(sd*.62,g,smoothstep(.35,.9,uSnow)),uSand*smoothstep(.06,.34,q.b+(b.r-.5)*.2));g=mix(g,iw,ic);
+    vec3 g=mix(mix(mix(mix(vec3(.17,.16,.18),vec3(.135,.132,.080),uGrass),vec3(.215,.202,.128),uGrass*smoothstep(.35,.7,b.r*.6+a.a*.4))*(.8+.4*c.g)*fx,sn,s1),mix(hard,sn,drift*.94),hs);g=mix(g,mix(sd,g,smoothstep(.35,.9,uSnow)*.8),uSand*(1.-hs));g=mix(g,mix(sd*.62,g,smoothstep(.35,.9,uSnow)),uSand*smoothstep(.06,.34,q.b+(b.r-.5)*.2));g=mix(g,iw,ic);
     float sl=smoothstep(.16,.62,m.r+((b.a-.5)*.62+(c.b-.5)*.30)*smoothstep(0.,.25,m.r))*(1.-hs*(1.-drift)),ba=smoothstep(.13,.42,m.g+(b.r-.5)*.30*smoothstep(0.,.08,m.g))*(1.-hs*.7);
-    g=mix(g,mix(vec3(.225,.212,.200),vec3(.47,.475,.48),smoothstep(.35,.72,c.b*.5+b.a*.5)),sl*.85);g=mix(g,mix(vec3(.16,.158,.16),vec3(.27,.258,.25),b.r),ba*.85);g*=1.-.55*m.b;
-    float wind=0.;if(uSnow>.02)wind=smoothstep(.56,.74,textureGrad(tN,vec2(vG.x*.022-uT*.055,vG.y*.075+uT*.012),gx*vec2(.022,.075),gy*vec2(.022,.075)).b)*uSnow*mix(.13,.045,hs);g=mix(g,vec3(.85,.88,.90),wind);diffuseColor.rgb=g;gRo=hs*(1.-drift);gSl=m.r;{float sw=mix(smoothstep(1.02-uSnow*1.3,1.32-uSnow*1.3,a.r*.62+b.r*.38+.02)*step(.01,uSnow),drift*.8,hs);swG=sw*(1.-ic);gS*=sw*(1.-ic);gN=mix(mix(fn,hn*(1.-ic),hs),wn*.10,sw);}`, G_NOR = `{vec2 e=vec2(.06,0.);
+    g=mix(g,mix(vec3(.24,.218,.237),vec3(.48,.462,.51),smoothstep(.35,.72,c.b*.5+b.a*.5)),sl*.85);g=mix(g,mix(vec3(.17,.17,.20),vec3(.29,.27,.28),b.r),ba*.85);g*=1.-.55*m.b;
+    float wind=0.;if(uSnow>.02)wind=smoothstep(.56,.74,textureGrad(tN,vec2(vG.x*.022-uT*.055,vG.y*.075+uT*.012),gx*vec2(.022,.075),gy*vec2(.022,.075)).b)*uSnow*mix(.13,.045,hs);g=mix(g,vec3(.86,.89,.96),wind);diffuseColor.rgb=g;gRo=hs*(1.-drift);gSl=m.r;{float sw=mix(smoothstep(1.02-uSnow*1.3,1.32-uSnow*1.3,a.r*.62+b.r*.38+.02)*step(.01,uSnow),drift*.8,hs);swG=sw*(1.-ic);gS*=sw*(1.-ic);gN=mix(mix(fn,hn*(1.-ic),hs),wn*.10,sw);}`, G_NOR = `{vec2 e=vec2(.06,0.);
     vec2 dh=(texture2D(tQ,vG*.0775).rg-.50196)*.065+(texture2D(tQ,vG*.30).ba-.50196)*.045;vec2 dx9=dFdx(vG)/uW,dy9=dFdy(vG)/uW;if(gSl>.004){float h9=textureGrad(tA,(vG-uO)/uW+.5,dx9,dy9).r;dh-=vec2(textureGrad(tA,(vG+e-uO)/uW+.5,dx9,dy9).r-h9,textureGrad(tA,(vG+e.yx-uO)/uW+.5,dx9,dy9).r-h9)*.085;}float k=mix(1.,.28,gRo);
     #ifdef BAKE
     k*=mix(1.,.22,swG);
