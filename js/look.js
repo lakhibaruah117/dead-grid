@@ -6,23 +6,34 @@ export const SH = { s: { value: null }, t: { value: null } }, N = { value: null 
 C.shadowmap_pars_fragment += `
 #if defined(USE_SHADOWMAP)
 #define AIR
-uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW;uniform sampler2D aN;
-/* a soft edge: five looks first; only where they disagree eight more, turned a little from dot to dot */
-float shH(highp sampler2DShadow m,vec2 z,float bias,float rad,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float an=.7854*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec2 t=rad/z,u=vec2(cos(an),sin(an)),v=vec2(-u.y,u.x);
-#define SQ(p) texture(m,vec3(q.xy+t*(p),q.z))
-float s=texture(m,q)+SQ(u)+SQ(-u)+SQ(v)+SQ(-v);if(s<.01||s>4.99)return s*.2;
+uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW,aH,aL;uniform sampler2D aN;
+/* the two headlamps of a car: how much light each throws on this place. aH: middle of the nose, which way it looks. aL: left, right, how far apart, how strong */
+float twin(vec3 q){vec2 d=q.xz-aH.xy;float a=dot(d,aH.zw),b=dot(d,vec2(-aH.w,aH.z)),r=0.;if(a<.02||a>27.)return 0.;float w=.17+a*.150,t=a*.050;for(int i=0;i<2;i++){float s=i==0?-1.:1.,u=(b-s*(aL.z+t))/w,e=max(0.,1.-u*u);r+=(i==0?aL.x:aL.y)*(e*e*.62+exp(-u*u*7.)*.75);}
+return r*aL.w*smoothstep(0.,1.1,a)*(1.-smoothstep(13.,27.,a))/(1.+a*a*.006)*(1.-smoothstep(1.0+a*.02,2.1+a*.05,q.y));}
+/* the world in a shiny thing: sky, clouds, a row of roofs and trees, and the ground. g: how pale the ground is */
+vec3 envC(vec3 r,float g){vec3 h=aC.rgb,u=mix(h*1.05,h*vec3(.50,.64,.90),smoothstep(0.,.75,r.y));vec2 q=r.xz/(abs(r.y)+.35);u=mix(u,h*1.30,smoothstep(.44,.66,texture2D(aN,q*.09+aW.xy).a)*.6);float k=.05+.30*texture2D(aN,vec2(atan(r.z,r.x)*.30,.37)).r;u=mix(h*vec3(.24,.25,.27),u,smoothstep(k-.015,k+.03,r.y));return mix(h*g,u,smoothstep(-.04,.02,r.y));}
+/* a soft edge: five looks first; only where they disagree six more, turned a little from dot to dot. Needles get by with two */
+float shH(highp sampler2DShadow m,vec2 z,float bias,float rad,vec4 c){vec3 q=c.xyz/c.w;q.z+=bias;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;
 #ifdef LEAFY
-return s*.2;
+return(texture(m,q)+texture(m,vec3(q.xy+rad/z*vec2(.55,-.4),q.z)))*.5;
 #else
-vec2 a=(u+v)*.7071,b=(u-v)*.7071;return(s+SQ(a)+SQ(-a)+SQ(b)+SQ(-b)+SQ(a*.52)+SQ(-a*.52)+SQ(b*.52)+SQ(-b*.52)+SQ(u*.5)+SQ(-u*.5)+SQ(v*.5)+SQ(-v*.5))/17.;
+vec2 t=rad/z;
+#define SQ(p) texture(m,vec3(q.xy+t*(p),q.z))
+float s=texture(m,q)+SQ(vec2(.92,.38))+SQ(vec2(-.92,-.38))+SQ(vec2(-.38,.92))+SQ(vec2(.38,-.92));if(s<.01||s>4.99)return s*.2;
+float an=1.5708*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec2 u=vec2(cos(an),sin(an)),v=vec2(-u.y,u.x),a=(u+v)*.42,b=(u-v)*.42;return(s+SQ(a)+SQ(-a)+SQ(b)+SQ(-b)+SQ(u*.88)+SQ(-v*.88))/11.;
 #endif
 }
 #endif
 `;
+export const HL = { H: { value: new T.Vector4(0, 0, 0, 1) }, L: { value: new T.Vector4(0, 0, .6, 0) } };
 const swap = (k, a, b) => { if (!C[k].includes(a)) console.error('look: ' + k + ' has no ' + a.slice(0, 60)); C[k] = C[k].replaceAll(a, b); };
 swap('lights_fragment_begin', 'getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias,', 'shH( shT, spotLightShadow.shadowMapSize, spotLightShadow.shadowBias,');
 swap('lights_fragment_begin', 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias,', 'shH( shS, directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias,');
 swap('lights_fragment_begin', '\t\tRE_Direct( directLight,', '\t\tif(directLight.visible&&directLight.color.r+directLight.color.g+directLight.color.b>.002)RE_Direct( directLight,');
+swap('lights_fragment_begin', 'getSpotLightInfo( spotLight, geometryPosition, directLight );', `getSpotLightInfo( spotLight, geometryPosition, directLight );
+#ifdef AIR
+if(aL.x+aL.y>0.){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;float t=twin(q);directLight.color=spotLight.color*t;directLight.visible=t>.0005;vec3 n=normalize(vec3(aH.x-q.x,2.4,aH.y-q.z));directLight.direction=normalize((viewMatrix*vec4(n,0.)).xyz);}
+#endif`);
 /* a lamp that is off costs nothing: asked once for the lamp, not worked out for every dot */
 C.lights_fragment_begin = C.lights_fragment_begin.replace(/(pointLight = pointLights\[ i \];)([\s\S]*?)(\n\t\}\n\t#pragma unroll_loop_end)/, '$1if(pointLight.color.r+pointLight.color.g>0.){$2}$3').replace(/(spotLight = spotLights\[ i \];)([\s\S]*?)(\n\t\}\n\t#pragma unroll_loop_end)/, '$1if(spotLight.color.r+spotLight.color.g>0.){$2\n}$3'); if (C.lights_fragment_begin.split('Light.color.g>0.').length !== 3) console.error('look: lamps');
 /* the air between the eye and the ground: pale and cold towards the far edge of the picture, thicker in snow and fog. Then the colours of the whole picture, pulled
@@ -44,7 +55,7 @@ if(aW.z>.01){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;directLight.c
 const V4 = new T.Vector4(), airs = { clear: [.012, .14], snow: [.026, .28], fog: [.09, .52], storm: [.07, .44], rain: [.03, .26] };
 // day: 1 at noon, 0 at night. wx: the weather, d: how far the eye is, warm: a low sun
 export function air(day, wx, d, dt, warm = 0, inside = 0) { const k = 1 - Math.exp(-dt * 1.2), [a, b] = airs[wx] ?? airs.clear, o = 1 - inside * .85, w = AIR.W.value; w.x -= dt * .0042; w.y += dt * .0016; w.z += ((inside ? 0 : ({ clear: .42, snow: .34, rain: .3, fog: .4, storm: .45 }[wx] ?? .12)) * day - w.z) * k; const  m = (p, q) => p + (q - p) * day; AIR.C.value.lerp(V4.set(m(.012, .60), m(.021, .665), m(.045, .79), a * o * m(.7, 1)), k); { const D = AIR.D.value; D.x = d * .93; D.y = d * 1.30; D.z += ((b + (1 - day) * .12) * o - D.z) * k; } /* the colours stay as they are lit */ AIR.G.value.set(1, 1, 1, 1); AIR.S.value.set(0, 0, 0, 0); }
-export const base = s => { const u = s.uniforms; u.shS = SH.s; u.shT = SH.t; u.aC = AIR.C; u.aD = AIR.D; u.aG = AIR.G; u.aS = AIR.S; u.aW = AIR.W; u.aN = N; };
+export const base = s => { const u = s.uniforms; u.shS = SH.s; u.shT = SH.t; u.aC = AIR.C; u.aD = AIR.D; u.aG = AIR.G; u.aS = AIR.S; u.aW = AIR.W; u.aN = N; u.aH = HL.H; u.aL = HL.L; };
 T.MeshLambertMaterial.prototype.onBeforeCompile = function (s) { base(s); };
 export function shadowRoom(r, l, size, k) { const s = l.shadow; s.mapSize.set(size, size); if (s.map) { s.map.depthTexture.dispose(); s.map.dispose(); } const d = new T.DepthTexture(size, size, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; s.map = new T.WebGLRenderTarget(size, size, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RedFormat, type: T.UnsignedByteType, depthTexture: d }); s.camera.updateProjectionMatrix(); SH[k].value = d; r.setRenderTarget(s.map); r.clear(); r.setRenderTarget(null); }
 /* noise that repeats: red three layers of soft lumps, green fine lumps, blue long strokes, alpha other lumps */
@@ -84,7 +95,7 @@ export class Crowd {
   constructor(scene, g, map, lo, sc, max) { this.max = max; this.L = []; const G = this.g = new T.InstancedBufferGeometry(); for (const k in g.attributes) G.setAttribute(k, g.attributes[k]); const hi = g.index.array, lo1 = g.userData.lod; this.a = hi.length; this.b = 0; if (lo1) { /* the same body in fewer triangles, for shadows and for the high camera of a car: both lists lie in one buffer */ const J = new Uint16Array(hi.length + lo1.length); J.set(hi); J.set(lo1, hi.length); G.index = new T.BufferAttribute(J, 1); this.b = lo1.length; G.setDrawRange(0, this.a); } else G.index = g.index; this.r = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.t = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); for (const a of [this.r, this.t]) a.setUsage(T.DynamicDrawUsage); G.setAttribute('iR', this.r); G.setAttribute('iT', this.t); this.k = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.k.setUsage(T.DynamicDrawUsage); G.setAttribute('iK', this.k); const uQ = { value: new T.Vector4(lo[0], lo[1], lo[2], sc) }, add = s => { base(s); s.uniforms.uQ = uQ; s.uniforms.tB = BONE; };
     const m = new T.MeshLambertMaterial({ map, alphaTest: .35, vertexColors: true, side: T.DoubleSide }); m.onBeforeCompile = s => { add(s); s.uniforms.uSky = lit.sky; s.uniforms.uRim = lit.rim; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PARS + WEAR_V).replace('#include <beginnormal_vertex>', POSE + 'wear(iK);vec3 objectNormal=mat3(SK)*normal;').replace('#include <begin_vertex>', 'vec3 transformed=(SK*vec4(position*uQ.w+uQ.xyz,1.)).xyz;vHy=position.y*uQ.w+uQ.y;').replace('#include <common>', '#include <common>\nvarying float vHy;'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + CLOTH).replace('#include <opaque_fragment>', SHEEN).replace('#include <common>', '#include <common>\nvarying float vHy;\n' + WEAR_P + 'uniform vec3 uSky;uniform float uRim;varying vec4 vT;').replace('#include <color_fragment>', '#include <color_fragment>\n' + WEAR_F + 'diffuseColor.rgb*=vT.rgb;').replace('#include <emissivemap_fragment>', 'float fr=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));totalEmissiveRadiance+=diffuseColor.rgb*(.05+uRim*.34)+uSky*pow(fr,2.6)*uRim*.32+vec3(1.,.55,.45)*vT.a*.55;'); }; if (g.attributes.part) { const f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); s.vertexShader = s.vertexShader.replace(WEAR_V, FIT_V).replace('wear(iK);', 'fit(iK);'); s.fragmentShader = s.fragmentShader.replace(WEAR_P, FIT_P).replace(WEAR_F, FIT_F); }; } m.customProgramCacheKey = () => g.attributes.part ? 'crew' : 'crowd';
     const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); d.onBeforeCompile = s => { add(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <begin_vertex>', POSE + 'vec3 transformed=(SK*vec4(position*uQ.w+uQ.xyz,1.)).xyz;'); }; d.customProgramCacheKey = () => 'crowdD';
-    this.m = new T.Mesh(G, m); this.m.customDepthMaterial = d; this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; this.zed = !g.attributes.part; if (this.b) { this.m.onBeforeShadow = () => G.setDrawRange(this.a, this.b); this.m.onAfterShadow = () => this.range(); } scene.add(this.m); crowds.push(this); }
+    m.userData.mk = 'keep'; this.m = new T.Mesh(G, m); this.m.customDepthMaterial = d; this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; this.zed = !g.attributes.part; if (this.b) { this.m.onBeforeShadow = () => G.setDrawRange(this.a, this.b); this.m.onAfterShadow = () => this.range(); } scene.add(this.m); crowds.push(this); }
   range() { if (this.b) FAR.on && this.zed ? this.g.setDrawRange(this.a, this.b) : this.g.setDrawRange(0, this.a); }
 }
 const row = (D, o, W, I, n) => { for (let i = 0, j = 0; i < n; i++, j += 12) { const a = W[i], a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10], b0 = I[j], b1 = I[j + 1], b2 = I[j + 2], b3 = I[j + 3], b4 = I[j + 4], b5 = I[j + 5], b6 = I[j + 6], b7 = I[j + 7], b8 = I[j + 8], b9 = I[j + 9], b10 = I[j + 10], b11 = I[j + 11]; D[o++] = a0 * b0 + a4 * b1 + a8 * b2; D[o++] = a0 * b3 + a4 * b4 + a8 * b5; D[o++] = a0 * b6 + a4 * b7 + a8 * b8; D[o++] = a0 * b9 + a4 * b10 + a8 * b11 + a[12]; D[o++] = a1 * b0 + a5 * b1 + a9 * b2; D[o++] = a1 * b3 + a5 * b4 + a9 * b5; D[o++] = a1 * b6 + a5 * b7 + a9 * b8; D[o++] = a1 * b9 + a5 * b10 + a9 * b11 + a[13]; D[o++] = a2 * b0 + a6 * b1 + a10 * b2; D[o++] = a2 * b3 + a6 * b4 + a10 * b5; D[o++] = a2 * b6 + a6 * b7 + a10 * b8; D[o++] = a2 * b9 + a6 * b10 + a10 * b11 + a[14]; } };

@@ -5,6 +5,7 @@ import { base, N, NG, SNOW, GRASS, TIME } from './look.js';
 import { SKIN, skinOn } from './skin.js';
 import { NOISE } from './props.js';
 import { TRK, TC, ON } from './trail.js';
+import { MIR, MIR_F } from './mirror.js';
 const BL = 64, st = { on: true, k: 1, live: false, painted: 0 }; export { st as bed };
 let G = null, rt = null, D = 0, NX = 48, NZ = 28, x0 = 0, z0 = 0, have = false, lvl = 0, sn = [], lite = null, W = 0, H = 0; const sc = new T.Scene(), cam = new T.Camera(), L = new Map(), uL = { value: 0 }, uB = { a: { value: null }, b: { value: null }, s: { value: new T.Vector2() } }, uR = { value: new T.Vector4() };
 export const glsl = g => { G = g; };
@@ -12,15 +13,28 @@ function paint(uG) { return new T.ShaderMaterial({ side: T.DoubleSide, depthTest
   vertexShader: 'uniform vec4 uR;out vec2 vG;out vec3 vU;void main(){vec4 q=modelMatrix*vec4(position,1.);vG=q.xz;vec3 n=normalize(mat3(modelMatrix)*normal);vU=vec3(n.x/max(n.y,.3),q.y,n.z/max(n.y,.3));gl_Position=vec4((q.xz-uR.xy)*uR.zw*2.-1.,0.,1.);}',
   fragmentShader: `precision highp sampler2DArray;\nlayout(location=0) out vec4 o0;layout(location=1) out vec4 o1;\n${G.head.replaceAll('varying', 'in')}${NOISE}${SKIN}\n#define BAKE 1\n${G.fn}\nfloat cd(float v){v=clamp(v*.5,-1.,1.);return 128./255.+sign(v)*sqrt(abs(v))*127./255.;}\nvoid main(){vec4 diffuseColor=vec4(1.);\n${G.col.replace('if(uSnow>.02)wind=', 'if(false)wind=')}\n${G.nor.replace(/vec3 n=normalize\(vec3\((.*?),1\.3,(.*?)\)\);normal=.*$/s, 'o1.x=cd($1);o1.y=cd($2);}')}
   float r1=1.-smoothstep(.35,.62,textureGrad(tN,vG*.21+.13,gx*.21,gy*.21).r);o1.z=gRo*(.25+r1)*.8;o1.w=hs*mix(.5,1.,co);o0=vec4(sqrt(clamp(diffuseColor.rgb,0.,1.)),swG);}` }); }
-function light() { const m = new T.MeshLambertMaterial(); m.customProgramCacheKey = () => 'bed'; m.onBeforeCompile = s => { base(s); Object.assign(s.uniforms, { tN: N, uT: TIME, uSnow: SNOW, tT: TRK, uTC: TC, uOn: ON, uB0: uB.a, uB1: uB.b, uBS: uB.s });
+function light() { const m = new T.MeshLambertMaterial(); m.customProgramCacheKey = () => 'bed'; m.onBeforeCompile = s => { base(s); Object.assign(s.uniforms, MIR, { tN: N, uT: TIME, uSnow: SNOW, tT: TRK, uTC: TC, uOn: ON, uB0: uB.a, uB1: uB.b, uBS: uB.s });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=(modelMatrix*vec4(position,1.)).xz;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;uniform sampler2D tN,tT,uB0,uB1;uniform vec2 uTC,uBS;uniform float uOn,uT,uSnow;vec2 pr=vec2(0.);vec4 k0,k1;float dc(float v){v=(v-128./255.)*255./127.;return sign(v)*v*v*2.;}').replace('#include <color_fragment>', `#include <color_fragment>
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;uniform sampler2D tN,tT,uB0,uB1;uniform vec2 uTC,uBS;uniform float uOn,uT,uSnow;vec2 pr=vec2(0.);vec4 k0,k1;float dc(float v){v=(v-128./255.)*255./127.;return sign(v)*v*v*2.;}').replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#ifdef AIR\n${MIR_F}\n#endif`).replace('#include <color_fragment>', `#include <color_fragment>
   k0=texture2D(uB0,vG*uBS);k1=texture2D(uB1,vG*uBS);{vec3 g=k0.rgb*k0.rgb;vec2 e=abs(vG-uTC);float f=max(e.x,e.y);if(uOn>.5&&f<23.5){pr=textureLod(tT,vG/48.,0.).rg*(1.-smoothstep(21.,23.5,f));if(pr.r+pr.g>.004){float hd=min(1.,k1.a*2.);if(hd*k0.a>.01){float o=smoothstep(.25,.85,pr.r)*hd*min(1.,k0.a*1.25);g=mix(g,mix(vec3(.172,.180,.208),vec3(.40,.39,.395),smoothstep(.5,1.,k1.a)),o);k0.a*=1.-o;}/* on the road a wheel goes through to the ground */g*=mix(vec3(1.),vec3(.60,.67,.80),pr.r*.95*min(1.,k0.a*1.15));g+=pr.g*(1.-pr.r)*.035*k0.a;}}
   if(uSnow>.02)g=mix(g,vec3(.86,.89,.96),smoothstep(.56,.74,texture2D(tN,vec2(vG.x*.022-uT*.055,vG.y*.075+uT*.012)).b)*uSnow*mix(.13,.045,min(1.,k1.a*2.)));diffuseColor.rgb=g;}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec2 n=vec2(dc(k1.x),dc(k1.y));if(pr.r+pr.g>.004&&k0.a>.02){
   #define TH(p) dot(textureLod(tT,(p)/48.,0.).rg,vec2(-.115,.055))
   float q=.047;n-=vec2(TH(vG+vec2(q,0.))-TH(vG-vec2(q,0.)),TH(vG+vec2(0.,q))-TH(vG-vec2(0.,q)))/(2.*q)*k0.a*1.5*(1.-smoothstep(20.,23.,length(vG-uTC)));}normal=normalize((viewMatrix*vec4(normalize(vec3(n.x,1.3,n.y)),0.)).xyz);}`).replace('#include <opaque_fragment>', `
   #if NUM_POINT_LIGHTS>0
   if(k1.z>.004){vec3 sh=vec3(0.),vd=normalize(vViewPosition);for(int i=0;i<NUM_POINT_LIGHTS;i++){if(pointLights[i].color.r<.01)continue;vec3 l=pointLights[i].position+vViewPosition;float d=length(l);vec3 H=normalize(l/d+vd);float nh=max(dot(normal,H),0.),n2=nh*nh;n2*=n2;n2*=n2;sh+=pointLights[i].color*(pow(nh,46.)*.42+n2*.075)/(d*d+2.);}outgoingLight+=sh*k1.z*1.6;}
+  #endif
+  #ifdef AIR
+  if(uMK.x>0.&&k1.w>.2&&k0.a<.7&&aC.b<.45){/* at night: lamps, signs and windows lie in long stripes on the damp asphalt */
+  vec4 wn=texture2D(tN,vG*.27+.6);float dk=(1.-smoothstep(.12,.45,aC.b))*(1.-min(1.,k0.a*1.3))*smoothstep(.2,.4,k1.w)*mix(1.,.75,smoothstep(.6,.8,k1.w))*(.35+1.1*smoothstep(.34,.62,wn.r));if(dk>.03){vec3 st=mirL(vG,(wn.ra-.5)*.8);
+  #if NUM_POINT_LIGHTS>2
+  {vec3 P=vec3(vG.x,0.,vG.y),V=normalize(cameraPosition-P);for(int i=0;i<3;i++){vec3 l=pointLights[i].position+vViewPosition;float D=dot(l,l);if(D>190.||pointLights[i].color.r+pointLights[i].color.b<.02)continue;l=(vec4(l,0.)*viewMatrix).xyz;vec3 H=l*inversesqrt(D)+V;vec2 q=H.xz/H.y+(wn.ra-.5)*vec2(.05,.12);float a=exp(-q.x*q.x*420.-q.y*q.y*16.);st+=pointLights[i].color*(a*.55+a*a*a*a*1.3)/(D+6.)*1.25;}}
+  #endif
+  outgoingLight+=st*dk*uMK.x;}}
+  if(uMK.x>0.&&k1.w>.2&&k0.a<.6){/* melted and frozen again: here the road is a mirror. Few and large, on the asphalt, none on the pavement */float w1=texture2D(tN,vG*.0205+.21).a;if(w1*.70+.27>uMK.y){vec4 w2=texture2D(tN,vG*.11+.4);float w=smoothstep(uMK.y,uMK.y+.05,w1*.70+w2.r*.20+(k1.z-.6)*.16)*(1.-min(1.,k0.a*1.6))*(1.-smoothstep(.62,.80,k1.w))*smoothstep(.3,.45,k1.w);if(w>.01){vec3 d=normalize(vec3(vG.x,0.,vG.y)-cameraPosition),e=mirG(vG,vec2(dc(k1.x),dc(k1.y))*.10+(w2.ra-.5)*.25,d);float el=dot(e,vec3(.3,.59,.11));outgoingLight=outgoingLight*(1.-w*uMK.x*(.14+.50*aC.b))+mix(vec3(el),e,.66)*w*uMK.x*uMK.z;
+  #if NUM_POINT_LIGHTS>0
+  {vec3 vd=normalize(vViewPosition),nn=normalize((viewMatrix*vec4(normalize(vec3((w2.r-.5)*.10,1.,(w2.a-.5)*.10)),0.)).xyz);for(int i=0;i<NUM_POINT_LIGHTS;i++){if(pointLights[i].color.r<.01)continue;vec3 l=pointLights[i].position+vViewPosition;float D=length(l);outgoingLight+=pointLights[i].color*pow(max(dot(nn,normalize(l/D+vd)),0.),900.)/(D*D+4.)*1.6*w;}}
+  #endif
+  }}}
   #endif
   #include <opaque_fragment>`); }; return m; }
 // a tile of the city has come, or is gone. wet: open water moves, that stays live
