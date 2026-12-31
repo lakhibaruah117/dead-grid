@@ -1,9 +1,9 @@
 // Light and matter: one patch over three's standard material, shared by all that is seen.
 import * as T from 'three';
 export const U = { uDay: { value: null }, uNgt: { value: null }, uSm: { value: null }, uN: { value: 0 }, uNo: { value: null }, uA: { value: null }, uB: { value: null }, uT: { value: 0 }, uRef: { value: null }, uRefOn: { value: 1 }, uRes: { value: new T.Vector2(1, 1) }, uTrail: { value: null },
-  uLamp: { value: Array.from({ length: 7 }, () => new T.Vector4(0, -99, 0, 0)) }, uFl: { value: new T.Vector4(0, -99, 0, 0) }, uTo: { value: new T.Vector4(0, -99, 0, 0) }, uTd: { value: new T.Vector3(0, 0, 1) }, uPo: { value: [new T.Vector4(0, -99, 0, 0), new T.Vector4(0, -99, 0, 0)] }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunK: { value: 1 }, uEye: { value: new T.Vector3() }, uSky: { value: null }, uFogD: { value: new T.Color() }, uFogS: { value: new T.Color() }, uSnow: { value: 1 }, uTop: { value: 0 }, uLk: { value: 0 } };
+  uLamp: { value: Array.from({ length: 7 }, () => new T.Vector4(0, -99, 0, 0)) }, uFl: { value: new T.Vector4(0, -99, 0, 0) }, uTo: { value: new T.Vector4(0, -99, 0, 0) }, uTd: { value: new T.Vector3(0, 0, 1) }, uPo: { value: [new T.Vector4(0, -99, 0, 0), new T.Vector4(0, -99, 0, 0)] }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunK: { value: 1 }, uEye: { value: new T.Vector3() }, uSky: { value: null }, uFogD: { value: new T.Color() }, uFogS: { value: new T.Color() }, uSnow: { value: 1 }, uTop: { value: 0 }, uLk: { value: 0 }, uHp: { value: [0, 1, 2].map(() => new T.Vector4(0, -99, 0, 0)) }, uHd: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 1, .7)) } };
 const HEAD = `
-uniform sampler2D uDay,uNgt,uSm,uNo,uRef,uTrail;uniform float uN,uT,uTop,uLk,uRefOn,uSunK,uSnow;uniform vec2 uRes;uniform vec4 uLamp[7],uFl,uTo,uPo[2];uniform vec3 uTd;varying vec3 vLp;uniform vec3 uSun,uEye,uFogD,uFogS;
+uniform sampler2D uDay,uNgt,uSm,uNo,uRef,uTrail;uniform float uN,uT,uTop,uLk,uRefOn,uSunK,uSnow;uniform vec2 uRes;uniform vec4 uLamp[7],uFl,uTo,uPo[2],uHp[3],uHd[3];uniform vec3 uTd;varying vec3 vLp;uniform vec3 uSun,uEye,uFogD,uFogS;
 uniform highp sampler2DArray uA,uB;varying vec3 vWp;varying vec3 vWn;
 #ifdef STAT
 varying vec2 vLm;varying vec3 vCo;varying vec4 vKi;varying vec2 vU;
@@ -86,19 +86,27 @@ vec4 room(vec2 u){vec4 t0=texture2D(map,u);if(u.y<.376||u.y>.624||vCo.g>.5||vCo.
  // breath and frost low on the pane
  float fr=smoothstep(.55,.95,no(o.zy*vec2(.31,.55)).r*.7+no(o.zy*1.7).g*.35+.35*smoothstep(1.5,.6,o.y));r=mix(r,vec3(.52,.57,.64)*mix(1.,.5,uN),fr*.42*(1.-m));return vec4(r,1.);}`;
 export function matter(kind, o = {}) {
-  const { defs = {}, tint, snowK = 1, glow, ...r } = o, stat = !['prop', 'char', 'hair', 'cglass'].includes(kind), m = new T.MeshStandardMaterial({ roughness: 1, metalness: 0, ...r }); m.defines = { ...m.defines, STANDARD: '', ...DEF, ...defs, ...(stat ? { STAT: 1 } : { MOVES: 1 }), ['K_' + kind.toUpperCase()]: 1 };
-  const own = { tint: { value: new T.Color(tint ?? '#fff') }, snowK: { value: snowK }, uGlow: { value: 0 } }; m.userData.own = own;
+  const { defs = {}, tint, snowK = 1, glow, wheels, ...r } = o, stat = !['prop', 'char', 'hair', 'cglass'].includes(kind), m = new T.MeshStandardMaterial({ roughness: 1, metalness: 0, ...r }); m.defines = { ...m.defines, STANDARD: '', ...DEF, ...defs, ...(stat ? { STAT: 1 } : { MOVES: 1 }), ['K_' + kind.toUpperCase()]: 1 };
+  const own = { tint: { value: new T.Color(tint ?? '#fff') }, snowK: { value: snowK }, uGlow: { value: 0 }, wh: { value: new T.Vector4(...(wheels ?? [0, 0, 0, 0])) }, wr: { value: new T.Vector3(0, 0, .6) }, ...(wheels ? { dh: { value: new T.Vector3(.88, .9, 0) }, dp: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, 0, 0)) }, dv: { value: Array.from({ length: 6 }, () => new T.Vector3()) } } : {}) }; m.userData.own = own;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U, own);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;varying vec3 vLp;${stat ? 'attribute vec2 lm;attribute vec3 co;attribute vec4 ki;varying vec2 vLm;varying vec3 vCo;varying vec4 vKi;varying vec2 vU;' : ''}${kind === 'prop' ? 'uniform float snowK;uniform sampler2D uNo;' : ''}`)
+      .replace('void main() {', wheels ? `uniform vec4 wh;uniform vec3 wr,dh,dv[6],uEye;uniform vec4 dp[6];attribute float _door;varying float vIn;
+      vec3 swing(vec3 v){float c=cos(dh.z),s=sin(dh.z);return vec3(v.x*c-v.z*s,v.y,v.x*s+v.z*c);}
+      // where something struck, the skin is pressed in, and creased
+      void bent(inout vec3 p,inout vec3 n){for(int i=0;i<6;i++){if(dp[i].w<=0.)continue;vec3 d=p-dp[i].xyz;d.y*=.72;float R=.34+dp[i].w*1.9,q=length(d)/R;if(q>=1.)continue;float k=1.-q*q;k*=k;vec3 h=(sin(p.yzx*19.+p.zxy*11.+1.)+.7*sin(p.zxy*33.-p.xyz*21.))*.3;p+=dv[i]*dp[i].w*k*(1.+h.x*.35)+h*dp[i].w*k*.22;n=normalize(n+h*k*min(1.,dp[i].w*7.)*.9-normalize(d+1e-4)*k*.25);}}
+      // wheels are part of the body's mesh: what lies in their drums rolls, and in front it steers too
+      bool drum(vec3 p,out float zc){zc=p.z>0.?wh.x:wh.y;return abs(p.x)>wr.z&&length(vec2(p.y-wh.z,p.z-zc))<wh.w;}
+      vec3 rol(vec3 v,vec3 p,float zc,float w){float c=cos(wr.x),s=sin(wr.x);v=vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);if(p.z>0.){float a=cos(wr.y),b=sin(wr.y);v=vec3(v.x*a+v.z*b,v.y,-v.x*b+v.z*a);}return v;}
+      void main() {` : 'void main() {').replace('#include <beginnormal_vertex>', wheels ? '#include <beginnormal_vertex>\n{float zc;if(drum(position,zc))objectNormal=rol(objectNormal,position,zc,0.);else if(_door>.5)objectNormal=swing(objectNormal);}' : '#include <beginnormal_vertex>').replace('#include <begin_vertex>', wheels ? '#include <begin_vertex>\n{float zc;if(drum(position,zc)){vec3 c=vec3(sign(position.x)*(wr.z+.12),wh.z,zc);transformed=rol(position-c,position,zc,1.)+c;}else{bent(transformed,objectNormal);vIn=1.;if(_door>.5){vec3 h=vec3(dh.x,0.,dh.y);transformed=swing(transformed-h)+h;vIn=dot(mat3(modelMatrix)*swing(vec3(1.,.25,0.)),uEye-(modelMatrix*vec4(transformed,1.)).xyz);}}}' : '#include <begin_vertex>')
       .replace('#include <project_vertex>', `${stat ? 'vLm=lm;vCo=co*co;vKi=ki;vU=uv;' : ''}
       vLp=position;vWn=mat3(modelMatrix)*objectNormal;vWn=normalize(vWn);
       #ifdef K_PROP
       {vec4 w0=modelMatrix*vec4(transformed,1.);float h=texture2D(uNo,w0.xz*.43+w0.yy*.31).r;float k=smoothstep(.55,.95,vWn.y)*smoothstep(.25,.6,h)*.045*snowK;transformed+=objectNormal*k/length(modelMatrix[0].xyz);}
       #endif
       #include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;`);
-    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + 'uniform vec3 tint;uniform float snowK,uGlow;' + (stat ? '' : ''));
+    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + 'uniform vec3 tint;uniform float snowK,uGlow;' + (wheels ? 'varying float vIn;' : ''));
     if (!stat) f = f.replace('void main() {', PERT + '\nvoid main() {'); if (kind === 'glass') f = f.replace('void main() {', ROOM + '\nvoid main() {');
-    f = f.replace('#include <map_fragment>', `float rough=1.,met=0.;vec3 Nw=normalize(vWn);${BODY[kind]}
+    f = f.replace('#include <map_fragment>', `float rough=1.,met=0.;vec3 Nw=normalize(vWn);${BODY[kind]}${wheels ? 'if(vIn<0.){diffuseColor.rgb=vec3(.035,.036,.042);rough=.8;met=0.;gSnow=0.;}' : ''}
       if(gSnow>0.){vec2 p=vWp.xz+vWp.yy*.4;vec3 sb=texture(uB,vec3(p/1.3,11.)).rgb;vec3 sn=normalize(normalize(vWn)+vec3(sb.x-.5,0.,sb.y-.5)*1.1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.845,.90),gSnow);rough=mix(rough,.85,gSnow);met*=1.-gSnow;Nw=normalize(mix(Nw,sn,gSnow));gWet*=1.-gSnow;}
       vec3 gp=vWp;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
@@ -120,6 +128,11 @@ export function matter(kind, o = {}) {
       #ifdef MOVES
       for(int i=0;i<7;i++){vec3 d=uLamp[i].xyz-vWp;float r2=dot(d,d);if(r2>240.)continue;vec3 l=d*inversesqrt(r2);float k=smoothstep(.25,.62,l.y)*uLamp[i].w*.55/(r2+.5);directLight.direction=normalize((viewMatrix*vec4(l,0.)).xyz);directLight.color=vec3(.92,.74,.54)*k;directLight.visible=true;RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
       #endif
+      // headlights, two to a car, and the red behind
+      for(int i=0;i<3;i++){float on=abs(uHp[i].w);if(on<=.01)continue;vec3 f=uHd[i].xyz,o=vWp-uHp[i].xyz;float al=dot(o,f);if(al>46.||al<-9.||dot(o,o)>2300.)continue;vec3 rt=vec3(f.z,0.,-f.x)*uHd[i].w;vec3 sum=vec3(0.);
+        if(al>0.){vec3 dr=normalize(f+vec3(0.,-.075,0.));for(int s=0;s<2;s++){vec3 d=o-(s==0?rt:-rt);float r2=dot(d,d);vec3 l=d*inversesqrt(r2);float co=dot(l,dr);sum+=vec3(1.,.94,.84)*(smoothstep(.900,.985,co)+smoothstep(.972,.997,co)*1.3)*max(0.,dot(Nw,-l)*.82+.18)*30./(r2+1.);}}
+        else{vec3 d=o+f*uHp[i].w*0.;d=vWp-(uHp[i].xyz-f*4.9);float bk=dot(d,-f);if(bk>-.2&&uHp[i].w>0.){float r2=dot(d,d);sum+=vec3(1.,.03,.015)*max(0.,dot(Nw,-d*inversesqrt(r2+.01))*.7+.3)*1.1/(r2+.7);}}
+        reflectedLight.directDiffuse+=sum*on*material.diffuseColor;}
       for(int i=0;i<2;i++){if(uPo[i].w<=0.)continue;vec3 d=uPo[i].xyz-vWp;float r2=dot(d,d);d*=inversesqrt(r2);reflectedLight.directDiffuse+=(i==0?vec3(1.,.03,.05):vec3(.05,.12,1.))*material.diffuseColor*max(0.,dot(Nw,d)*.8+.2)*uPo[i].w/(r2+4.);}
       if(uTo.w>0.){vec3 d=uTo.xyz-vWp;float r2=dot(d,d);vec3 l=d*inversesqrt(r2);float co=dot(-l,uTd),k=smoothstep(.905,.972,co)*.75+smoothstep(.965,.995,co)*.9+smoothstep(.70,.95,co)*.05;if(k>.001){directLight.direction=normalize((viewMatrix*vec4(l,0.)).xyz);directLight.color=vec3(1.,.95,.86)*uTo.w*k/(r2+1.2)*smoothstep(1600.,200.,r2);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}
       if(uFl.w>0.){vec3 d=uFl.xyz-vWp;float r2=dot(d,d);directLight.direction=normalize((viewMatrix*vec4(d,0.)).xyz);directLight.color=vec3(1.,.70,.38)*uFl.w/(r2+.35);RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}`)
@@ -154,7 +167,7 @@ export function matter(kind, o = {}) {
     f = f.replace('#include <lights_pars_begin>', 'float shK=1.,shP=1.;\n#include <lights_pars_begin>');
     f = f.replace('void main() {', '#ifndef FOGK\n#define FOGK .0025\n#endif\nvoid main() {');
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => kind + JSON.stringify(m.defines) + (o.glow ?? ''); return m; }
+  m.customProgramCacheKey = () => kind + JSON.stringify(m.defines) + (o.glow ?? '') + (wheels ? 'w' : ''); return m; }
 // the sun's shadow: sharp where a thing stands, soft further off; past the edge of the map the baked mask is used
 export function shadowChunk() {
   let c = T.ShaderChunk.lights_fragment_begin; const a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
