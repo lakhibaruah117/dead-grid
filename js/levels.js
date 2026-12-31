@@ -186,8 +186,8 @@ export const G_HEAD = `varying vec2 vG;varying vec3 vU;uniform sampler2D tA,tD,t
     /* the land under the snow: long swells the wind has shaped, and hollows where the snow lies grey */
     float dn=0.;if(uSnow>.01&&uIn<.5){
     #define DU(p) (texture2D(tN,(p)*vec2(.0135,.0175)+.17).r*1.55+texture2D(tN,(p)*vec2(.021,.050)+.61).a*.42)
-    dn=DU(vG);gS+=vec2(dn-DU(vG+vec2(.9,0.)),dn-DU(vG+vec2(0.,.9)))*1.15*(1.-co)*(1.-wd);dn=smoothstep(.78,1.22,dn);}
-    vec3 sn=mix(vec3(.66,.72,.82),vec3(.86,.89,.935),smoothstep(-.20,.24,gH+gn(vG*1.3)*.04))*(.985+.03*c.b);if(uSnow>.01)sn*=mix(vec3(.80,.86,.92),vec3(1.02),mix(1.,dn,(1.-co)*(1.-wd)));
+    dn=DU(vG);gS+=vec2(dn-DU(vG+vec2(.9,0.)),dn-DU(vG+vec2(0.,.9)))*1.15*(1.-co)*(1.-wd);}
+    vec3 sn=mix(vec3(.69,.74,.85),vec3(.86,.885,.93),smoothstep(-.20,.24,gH+gn(vG*1.3)*.04))*(.985+.03*c.b);
     #else
     vec3 sn=mix(vec3(.68,.73,.84),vec3(.86,.885,.93),smoothstep(.25,.72,a.r*.65+b.r*.35))*(.955+.09*c.b);
     #endif
