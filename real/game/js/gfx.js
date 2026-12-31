@@ -165,7 +165,7 @@ export function matter(kind, o = {}) {
       if(uGlow>0.){vec2 q=vMapUv-vec2(.632,.932);q.x*=2.;float d=length(q);if(d<.03)outgoingLight+=vec3(.80,.92,.78)*smoothstep(.022,.012,d)*uN*3.*uGlow;}
       #endif
       #include <opaque_fragment>`)
-      .replace('#include <fog_fragment>', `{vec3 d=vWp-uEye;float L=length(d);d/=L;float h=exp(-max(0.,uEye.y)*.05)*(1.-exp(-L*max(.004,1.)*FOGK*(1.+.6*exp(-max(0.,vWp.y)*.35))));float sd=pow(max(0.,dot(d,uSun)),6.);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogD,uFogS,sd),clamp(h,0.,1.));}`);
+      .replace('#include <fog_fragment>', `{vec3 d=vWp-uEye;float L=length(d);d/=L;float h=exp(-max(0.,uEye.y)*.05)*(1.-exp(-L*max(.004,1.)*FOGK*(1.+.6*exp(-max(0.,vWp.y)*.35))));float sd=pow(max(0.,dot(d,uSun)),6.);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogD,uFogS,sd),clamp(h,0.,1.));if(any(isnan(gl_FragColor.rgb))||any(isinf(gl_FragColor.rgb)))gl_FragColor.rgb=uFogD;gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(80.));}`);
     if (kind === 'prop') f = f.replace('void main() {', `${o.glow ?? 'vec3 glow(vec3 p){return vec3(0.);}'}\nvoid main() {`);
     // the sun reaches as far as the shadow map; beyond it the baked shadow takes over
     f = f.replace('#include <lights_pars_begin>', 'float shK=1.,shP=1.;\n#include <lights_pars_begin>');

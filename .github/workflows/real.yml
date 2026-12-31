@@ -30,7 +30,7 @@ jobs:
           codesign -s - "$A"; xcrun simctl list devices available | grep iPhone
           D=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | tail -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl boot $D; xcrun simctl bootstatus $D -b > /dev/null
           xcrun simctl install $D "$A"; xcrun simctl launch $D com.deadgrid.street
-          for i in 1 2 3; do sleep 25; xcrun simctl io $D screenshot pic/$i.png > /dev/null 2>&1; done
+          for i in 1 2 3; do sleep 20; xcrun simctl io $D screenshot pic/$i.png > /dev/null 2>&1; done
           for i in 1 2 3; do sips -s format jpeg -s formatOptions 45 -Z 900 pic/$i.png --out pic/$i.jpg > /dev/null; echo "PIC$i $(base64 -i pic/$i.jpg | tr -d '\n')"; done
           xcrun simctl spawn $D launchctl list | grep -i -E "deadgrid|WebContent" || true
           xcrun simctl spawn $D log show --last 3m --style compact --predicate '(process CONTAINS "DeadGridReal" OR process CONTAINS "WebContent") AND messageType >= 16' 2>/dev/null | tail -40 | cut -c1-300 || true
