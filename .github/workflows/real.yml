@@ -3,7 +3,7 @@ on: { push: { branches: [claude/project-thread-jrold3], paths: ["real/ios/**", "
 permissions: { contents: write }
 jobs:
   iphone:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
