@@ -6,7 +6,7 @@ export const SH = { s: { value: null }, t: { value: null } }, N = { value: null 
 C.shadowmap_pars_fragment += `
 #if defined(USE_SHADOWMAP)
 #define AIR
-uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW,aH,aL;uniform sampler2D aN;
+uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW,aH,aL,aV;uniform sampler2D aN;
 /* the two headlamps of a car: how much light each throws on this place. aH: middle of the nose, which way it looks. aL: left, right, how far apart, how strong */
 float twin(vec3 q){vec2 d=q.xz-aH.xy;float a=dot(d,aH.zw),b=dot(d,vec2(-aH.w,aH.z)),r=0.;if(a<.02||a>27.)return 0.;float w=.17+a*.150,t=a*.050;for(int i=0;i<2;i++){float s=i==0?-1.:1.,u=(b-s*(aL.z+t))/w,e=max(0.,1.-u*u);r+=(i==0?aL.x:aL.y)*(e*e*.62+exp(-u*u*7.)*.75);}
 return r*aL.w*smoothstep(0.,1.1,a)*(1.-smoothstep(13.,27.,a))/(1.+a*a*.006)*(1.-smoothstep(1.0+a*.02,2.1+a*.05,q.y));}
@@ -39,13 +39,20 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace(/(pointLight = pointLi
 /* the air between the eye and the ground: pale and cold towards the far edge of the picture, thicker in snow and fog. Then the colours of the whole picture, pulled
    together the way a film is. Both are a few sums at the end of what is drawn anyway, no second pass over the screen.
    aC: colour of the air, how much of it everywhere. aD: from which depth to which, how much there. aG: tint, how much colour is left. aS: what lies in the dark */
-export const AIR = { C: { value: new T.Vector4() }, D: { value: new T.Vector4(20, 30, 0, 0) }, G: { value: new T.Vector4(1, 1, 1, 1) }, S: { value: new T.Vector4() }, W: { value: new T.Vector4() } };
+export const AIR = { C: { value: new T.Vector4() }, D: { value: new T.Vector4(20, 30, 0, 0) }, G: { value: new T.Vector4(1, 1, 1, 1) }, S: { value: new T.Vector4() }, W: { value: new T.Vector4() }, V: { value: new T.Vector4(.001, .001, 0, 1) } };
+/* film: dark stays dark, light rolls off and keeps its colour, shadows lean to blue and lamps to amber. aV: one over the picture's size, time, how dark the corners */
+C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping(vec3 x){x*=toneMappingExposure;const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);x=clamp(B*x,0.,1.);float l=dot(x,vec3(.3,.59,.11));x=max(vec3(0.),mix(vec3(l),x,1.06));return x*mix(vec3(.92,.98,1.09),vec3(1.02,1.,.985),smoothstep(.05,.8,l));}`);
+if (!C.tonemapping_pars_fragment.includes('.0245786')) console.error('look: film');
 C.tonemapping_fragment = `#if defined(TONE_MAPPING)&&defined(AIR)
 {float z=smoothstep(aD.x,aD.y,vViewPosition.z);gl_FragColor.rgb=mix(gl_FragColor.rgb,aC.rgb,min(.96,aC.w+aD.z*z));}
 #endif
 ${C.tonemapping_fragment}
 #if defined(TONE_MAPPING)&&defined(AIR)
 {vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.2126,.7152,.0722)),k=max(0.,1.-l*3.2);gl_FragColor.rgb=mix(vec3(l),c,aG.w)*aG.rgb+aS.rgb*k*k;}
+#endif`;
+C.colorspace_fragment += `
+#if defined(TONE_MAPPING)&&defined(AIR)
+{vec3 c=gl_FragColor.rgb;c=mix(c,c*c*(3.-2.*c),.16);vec2 q=gl_FragCoord.xy*aV.xy-.5;c*=1.-dot(q,q)*aV.w;gl_FragColor.rgb=c+(fract(sin(dot(gl_FragCoord.xy+aV.z*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;}
 #endif`;
 /* clouds go over the land: the sun comes and goes softly, one look into the noise. aW: how far they have drifted, how deep their shadow is */
 swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
@@ -55,7 +62,7 @@ if(aW.z>.01){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;directLight.c
 const V4 = new T.Vector4(), airs = { clear: [.012, .14], snow: [.026, .28], fog: [.09, .52], storm: [.07, .44], rain: [.03, .26] };
 // day: 1 at noon, 0 at night. wx: the weather, d: how far the eye is, warm: a low sun
 export function air(day, wx, d, dt, warm = 0, inside = 0) { const k = 1 - Math.exp(-dt * 1.2), [a, b] = airs[wx] ?? airs.clear, o = 1 - inside * .85, w = AIR.W.value; w.x -= dt * .0042; w.y += dt * .0016; w.z += ((inside ? 0 : ({ clear: .42, snow: .34, rain: .3, fog: .4, storm: .45 }[wx] ?? .12)) * day - w.z) * k; const  m = (p, q) => p + (q - p) * day; AIR.C.value.lerp(V4.set(m(.012, .60), m(.021, .665), m(.045, .79), a * o * m(.7, 1)), k); { const D = AIR.D.value; D.x = d * .93; D.y = d * 1.30; D.z += ((b + (1 - day) * .12) * o - D.z) * k; } /* the colours stay as they are lit */ AIR.G.value.set(1, 1, 1, 1); AIR.S.value.set(0, 0, 0, 0); }
-export const base = s => { const u = s.uniforms; u.shS = SH.s; u.shT = SH.t; u.aC = AIR.C; u.aD = AIR.D; u.aG = AIR.G; u.aS = AIR.S; u.aW = AIR.W; u.aN = N; u.aH = HL.H; u.aL = HL.L; };
+export const base = s => { const u = s.uniforms; u.shS = SH.s; u.shT = SH.t; u.aC = AIR.C; u.aD = AIR.D; u.aG = AIR.G; u.aS = AIR.S; u.aW = AIR.W; u.aV = AIR.V; u.aN = N; u.aH = HL.H; u.aL = HL.L; };
 T.MeshLambertMaterial.prototype.onBeforeCompile = function (s) { base(s); };
 export function shadowRoom(r, l, size, k) { const s = l.shadow; s.mapSize.set(size, size); if (s.map) { s.map.depthTexture.dispose(); s.map.dispose(); } const d = new T.DepthTexture(size, size, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; s.map = new T.WebGLRenderTarget(size, size, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, format: T.RedFormat, type: T.UnsignedByteType, depthTexture: d }); s.camera.updateProjectionMatrix(); SH[k].value = d; r.setRenderTarget(s.map); r.clear(); r.setRenderTarget(null); }
 /* noise that repeats: red three layers of soft lumps, green fine lumps, blue long strokes, alpha other lumps */
@@ -109,6 +116,6 @@ export const FAR = { on: false };
 export function drawCrowds(r, L) { for (const c of crowds) { c.L.length = 0; c.range(); } const t = sheets[turn ^= 1], D = t.image.data, gl = r.getContext(); let k = 0; for (const b of L) { if (k >= ROWS) break; const c = b.k.crowd, o = k * BW * 4; if (c.L.length >= c.max) continue; if (b.row) D.set(b.row, o); else row(D, o, b.W, b.k.I, b.W.length); if (b.keep) { b.row = D.slice(o, o + b.W.length * 12); b.keep = false; } const i = c.L.length; c.L.push(b); c.r.array[i * 4] = k; const q = b.tint; c.t.array[i * 4] = q[0]; c.t.array[i * 4 + 1] = q[1]; c.t.array[i * 4 + 2] = q[2]; c.t.array[i * 4 + 3] = b.flash; const w = b.wear ?? b.fit, ka = c.k.array; for (let j = 0; j < 4; j++) ka[i * 4 + j] = w ? w[j] : 0; k++; } for (const c of crowds) { c.g.instanceCount = c.L.length; c.m.visible = c.L.length > 0; if (c.m.visible) c.r.needsUpdate = c.t.needsUpdate = c.k.needsUpdate = true; } if (!k) return; const q = r.properties.get(t); if (!q.__webglTexture) r.initTexture(t); r.state.bindTexture(gl.TEXTURE_2D, q.__webglTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BW, k, gl.RGBA, gl.FLOAT, D.subarray(0, k * BW * 4)); r.state.unbindTexture(); BONE.value = t; }
 
 // a deck of clothes: nobody wears what the last two dozen wore
-const hexes = s => s.split(' ').map(h => { const v = parseInt(h, 16), c = [v >> 16, v >> 8 & 255, v & 255], l = (c[0] + c[1] + c[2]) / 3, [r, g, b] = c.map((q, i) => Math.round((l + (q - l) * .66) * (l > 150 ? .70 : .84) * [1, .98, .92][i]) | 0); return r + g * 256 + b * 65536 || 1; }), TOPS = hexes('8c2f2a 2f4a78 3f6b45 c98a2e 5b4a7c 2d6f75 a85532 d2c9b4 3a3f49 7a1f3d 6f7f3a 9fb4c8 4b2f23 b8a078 1f3d38 c46a7a 556070 e0d27a 243352 8a6a44 74a08c a03c5c d8d8d2 6a3a2a 3c78a8 a8b06a 463a58 d07a3a 2a2c30 8f9aa0'), LEGS = hexes('2c3a55 24262c 5a5344 7a6a4e 3f4a3c 48627e 4a3328 6b6f75 1e2836 8a7f6a 39404a 5e3f3a'), UNI = { riot: hexes('1c2330 2b3324 26272b 3b2430'), wreck: hexes('e07a1c d8691a'), spit: hexes('5d6632 4a5230 6b5f34 3f4a3c') }, deck = {}; let hi = 0;
+const hexes = s => s.split(' ').map(h => { const v = parseInt(h, 16), c = [v >> 16, v >> 8 & 255, v & 255], l = (c[0] + c[1] + c[2]) / 3, [r, g, b] = c.map((q, i) => Math.round((l + (q - l) * .46) * (l > 150 ? .52 : .68) * [1, .98, .92][i]) | 0); return r + g * 256 + b * 65536 || 1; }), TOPS = hexes('8c2f2a 2f4a78 3f6b45 c98a2e 5b4a7c 2d6f75 a85532 d2c9b4 3a3f49 7a1f3d 6f7f3a 9fb4c8 4b2f23 b8a078 1f3d38 c46a7a 556070 e0d27a 243352 8a6a44 74a08c a03c5c d8d8d2 6a3a2a 3c78a8 a8b06a 463a58 d07a3a 2a2c30 8f9aa0'), LEGS = hexes('2c3a55 24262c 5a5344 7a6a4e 3f4a3c 48627e 4a3328 6b6f75 1e2836 8a7f6a 39404a 5e3f3a'), UNI = { riot: hexes('1c2330 2b3324 26272b 3b2430'), wreck: hexes('e07a1c d8691a'), spit: hexes('5d6632 4a5230 6b5f34 3f4a3c') }, deck = {}; let hi = 0;
 const deal = (n, L) => { const d = deck[n] ??= []; if (!d.length) { d.push(...L); for (let i = d.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[d[i], d[j]] = [d[j], d[i]]; } } return d.pop(); };
 export const dressUp = (n, kind) => { const u = UNI[kind], a = u ? deal(kind, u) : deal(0, TOPS), r = Math.random(); let c = deal(1, TOPS); if (c === a) c = deal(1, TOPS); const p = u ? 0 : r < .46 ? 0 : r < .64 ? 1 : r < .84 ? 2 : 3; return [a, u ? a : deal(2, LEGS), c, (hi = (hi + 1 + (Math.random() * 3 | 0)) % 6) + p * 8 + (n === 'z8' ? 128 : 0)]; };

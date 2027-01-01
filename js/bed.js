@@ -29,7 +29,7 @@ function light() { const m = new T.MeshLambertMaterial(); m.customProgramCacheKe
   #if NUM_POINT_LIGHTS>2
   {vec3 P=vec3(vG.x,0.,vG.y),V=normalize(cameraPosition-P);for(int i=0;i<3;i++){vec3 l=pointLights[i].position+vViewPosition;float D=dot(l,l);if(D>190.||pointLights[i].color.r+pointLights[i].color.b<.02)continue;l=(vec4(l,0.)*viewMatrix).xyz;vec3 H=l*inversesqrt(D)+V;vec2 q=H.xz/H.y+(wn.ra-.5)*vec2(.05,.12);float a=exp(-q.x*q.x*420.-q.y*q.y*16.);st+=pointLights[i].color*(a*.55+a*a*a*a*1.3)/(D+6.)*1.25;}}
   #endif
-  outgoingLight+=st*dk*uMK.x;}}
+  outgoingLight+=st*dk*uMK.x*.5;}}
   if(uMK.x>0.&&k1.w>.2&&k0.a<.6){/* melted and frozen again: here the road is a mirror. Few and large, on the asphalt, none on the pavement */float w1=texture2D(tN,vG*.0205+.21).a;if(w1*.70+.27>uMK.y){vec4 w2=texture2D(tN,vG*.11+.4);float w=smoothstep(uMK.y,uMK.y+.05,w1*.70+w2.r*.20+(k1.z-.6)*.16)*(1.-min(1.,k0.a*1.6))*(1.-smoothstep(.62,.80,k1.w))*smoothstep(.3,.45,k1.w);if(w>.01){vec3 d=normalize(vec3(vG.x,0.,vG.y)-cameraPosition),e=mirG(vG,vec2(dc(k1.x),dc(k1.y))*.10+(w2.ra-.5)*.25,d);float el=dot(e,vec3(.3,.59,.11));outgoingLight=outgoingLight*(1.-w*uMK.x*(.14+.50*aC.b))+mix(vec3(el),e,.66)*w*uMK.x*uMK.z;
   #if NUM_POINT_LIGHTS>0
   {vec3 vd=normalize(vViewPosition),nn=normalize((viewMatrix*vec4(normalize(vec3((w2.r-.5)*.10,1.,(w2.a-.5)*.10)),0.)).xyz);for(int i=0;i<NUM_POINT_LIGHTS;i++){if(pointLights[i].color.r<.01)continue;vec3 l=pointLights[i].position+vViewPosition;float D=length(l);outgoingLight+=pointLights[i].color*pow(max(dot(nn,normalize(l/D+vd)),0.),900.)/(D*D+4.)*1.6*w;}}
