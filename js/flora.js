@@ -1,9 +1,9 @@
 // Trees, bushes, grass and rocks. The leaves are drawn twigs on small sheets, so a crown costs few triangles and still has a fine edge.
-import { T, typed, smooth } from './core.js';
+import { T, image, smooth } from './core.js';
 import { N, SNOW, TIME, base } from './look.js';
 import { propMat } from './props.js';
 const LEAF = { value: null }, V3 = T.Vector3; export const HERO = { value: new V3(0, 1, 0) }, EYE = { value: new V3(0, 20, 9) };
-export async function loadFlora() { const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = no; typed('t/leaf.webp', 'image/webp').then(q => im.src = q); }); const t = LEAF.value = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; }
+export async function loadFlora() { const im = await image('t/leaf.webp'); const t = LEAF.value = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; }
 const SEE = `{vec3 a=vW-uHero,b=uEye-uHero;float t=clamp(dot(a,b)/dot(b,b),0.,1.),d=length(a-b*t),k=smoothstep(2.2,1.0,d)*smoothstep(1.,1.7,vW.y)*1.02;if(k>fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;}`;
 const CUT = `float lA=1.;if(vL.x>=0.){vec2 q=vL*vec2(2048.,1024.);float lod=.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))));lt=texture2D(tL,vL);float la=smoothstep(.16,.74,lt.a*(1.+min(2.5,max(0.,lod))*.08));if(la<.1)discard;lA=min(1.,la);}`;
 let mt = null, dm = null;

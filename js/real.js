@@ -1,10 +1,10 @@
 // Real models. Every map part gathers the ones that stand in it and sends them out as one piece, all wearing the same sheet of pictures.
-import { T, typed } from './core.js';
+import { T, pull, image } from './core.js';
 import { base, N, GLOW, SNOW } from './look.js';
 const b64 = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
 export const REAL = {}, SHEETS = ['real_cars', 'real_things', 'real_big', 'real_arms', 'real_home'], mat = {}, tex = {};
-const tl = new T.TextureLoader(), C = new T.Color(), O = new T.Object3D(), M = new T.Matrix4(), Q = new T.Matrix3(), V = new T.Vector3();
-export async function loadReal() { await Promise.all(SHEETS.map(async s => { const [J, t] = await Promise.all([fetch(`d/${s}.json`).then(r => r.json()), typed(`t/${s}.webp`, 'image/webp').then(u => tl.loadAsync(u))]); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; tex[s] = t; mat[s] = realMat(t);
+const C = new T.Color(), O = new T.Object3D(), M = new T.Matrix4(), Q = new T.Matrix3(), V = new T.Vector3();
+export async function loadReal() { await Promise.all(SHEETS.map(async s => { const [J, t] = await Promise.all([pull(`d/${s}.json`), image(`t/${s}.webp`).then(i => { const t = new T.Texture(i); t.needsUpdate = true; return t; })]); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; tex[s] = t; mat[s] = realMat(t);
   for (const n in J) { const o = J[n]; REAL[n] = { sheet: s, n: o.n, b: o.b, s: o.s, p: new Int16Array(b64(o.p)), q: new Int8Array(b64(o.q)), u: new Uint16Array(b64(o.u)), a: new Uint8Array(b64(o.a)), c: new Uint8Array(b64(o.c)), i: new Uint16Array(b64(o.i)) }; } })); }
 /* k: what it is (0 plain, 1 paint, 2 glass, 3 front lamp, 4 rear lamp), how open to the sky, lamps on, how much snow */
 function realMat(map, loc) { const m = new T.MeshLambertMaterial({ map, vertexColors: true }); m.onBeforeCompile = s => { base(s); s.uniforms.uSnow = SNOW; s.uniforms.uGlow = GLOW; s.uniforms.tN = N;

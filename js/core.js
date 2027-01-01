@@ -2,6 +2,11 @@ import * as T from 'three';
 export { T };
 // inside the phone app files come without a type, so pictures and music are handed over with one
 export const typed = async (u, type) => globalThis.__app ? URL.createObjectURL(new Blob([await (await fetch(u)).arrayBuffer()], { type })) : u;
+/* One dropped request must not stop the game. Whatever does not arrive is asked for again, four times with a longer rest each time; then the title screen offers a button, and whoever presses it goes on with just the files that are missing. */
+export const net = { stuck: null, got: null }; const nap = ms => new Promise(r => { const t = setTimeout(r, ms); addEventListener('online', () => { clearTimeout(t); setTimeout(r, 300); }, { once: true }); });
+const again = async f => { for (let t = 0; ; t++) try { const q = await f(t); net.got?.(); return q; } catch (e) { console.warn(e?.message ?? e); if (t % 4 < 3) await nap([600, 1800, 4000][t % 4]); else await (net.stuck ? net.stuck(e) : nap(9000)); } };
+export const pull = u => again(async t => { const c = new AbortController(), w = setTimeout(() => c.abort(), 30000); try { const r = await fetch(u, t ? { signal: c.signal, cache: 'reload' } : { signal: c.signal }); clearTimeout(w); if (r.status >= 400) throw Error(u + ' ' + r.status); return await r.json(); } finally { clearTimeout(w); } });
+export const image = u => again(async () => { const q = await typed(u, 'image/webp'); return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error(u)); i.src = q; }); });
 export const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, k) => a + (b - a) * k, damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math.PI : a - Math.PI; };
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0];
