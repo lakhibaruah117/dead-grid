@@ -230,7 +230,7 @@ export const G_HEAD = `varying vec2 vG;varying vec3 vU;uniform sampler2D tA,tD,t
     #endif
     vec2 tg=vec2(0.);if(pr.r+pr.g>.004&&swG>.02){
     #define TH(p) dot(texture2D(tT,(p)/48.).rg,vec2(-.115,.055))
-    float q=.047;tg=vec2(TH(vG+vec2(q,0.))-TH(vG-vec2(q,0.)),TH(vG+vec2(0.,q))-TH(vG-vec2(0.,q)))/(2.*q)*swG*(1.-smoothstep(20.,23.,length(vG-uTC)));}vec3 n=normalize(vec3(-dh.x/e.x*k+gN.x*1.15-tg.x*1.5+gS.x*1.5+vU.x*1.5,1.3,-dh.y/e.x*k+gN.y*1.15-tg.y*1.5+gS.y*1.5+vU.z*1.5));normal=normalize((viewMatrix*vec4(n,0.)).xyz);}`, G_SP = `{vec3 sh=vec3(0.);vec2 g8=dFdx(vG)*.21,g9=dFdy(vG)*.21;if(gRo>.01){float r1=1.-smoothstep(.35,.62,textureGrad(tN,vG*.21+.13,g8,g9).r);vec3 vd=normalize(vViewPosition);
+    float q=.026;tg=vec2(TH(vG+vec2(q,0.))-TH(vG-vec2(q,0.)),TH(vG+vec2(0.,q))-TH(vG-vec2(0.,q)))/(2.*q)*swG*(1.-smoothstep(20.,23.,length(vG-uTC)));}vec3 n=normalize(vec3(-dh.x/e.x*k+gN.x*1.15-tg.x*1.5+gS.x*1.5+vU.x*1.5,1.3,-dh.y/e.x*k+gN.y*1.15-tg.y*1.5+gS.y*1.5+vU.z*1.5));normal=normalize((viewMatrix*vec4(n,0.)).xyz);}`, G_SP = `{vec3 sh=vec3(0.);vec2 g8=dFdx(vG)*.21,g9=dFdy(vG)*.21;if(gRo>.01){float r1=1.-smoothstep(.35,.62,textureGrad(tN,vG*.21+.13,g8,g9).r);vec3 vd=normalize(vViewPosition);
     #if NUM_POINT_LIGHTS>0
     for(int i=0;i<NUM_POINT_LIGHTS;i++){if(pointLights[i].color.r<.01)continue;vec3 l=pointLights[i].position+vViewPosition;float d=length(l);vec3 H=normalize(l/d+vd);sh+=pointLights[i].color*pow(max(dot(normal,H),0.),42.)/(d*d+2.)*.35;}
     #endif
