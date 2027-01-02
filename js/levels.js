@@ -181,6 +181,10 @@ export const G_HEAD = `varying vec2 vG;varying vec3 vU;uniform sampler2D tA,tD,t
     drift=max(drift,smoothstep(.0,.06,vU.y));
     #endif
     float wd=smoothstep(.35,.65,q.r+(b.r-.5)*.25),co=smoothstep(.45,.55,q.g),ic=smoothstep(.35,.65,q.b+(b.r-.5)*.5)*(1.-wd);
+    #ifdef BAKE
+    /* the snow beside a pavement does not stop along a ruler: it creeps over the slabs here and there */
+    if(uSnow>.02&&uIn<.5&&co>.01){float cv=0.;for(int i=0;i<4;i++){vec2 o=(i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.))*max(0.,.18+.75*gn(vG*.42+float(i)*9.1)+.34*gn(vG*1.7+float(i)*5.3)+.10*gn(vG*6.3));vec4 q9=textureGrad(tD,(vG+o-uO)/uW+.5,dFdx(vG)/uW,dFdy(vG)/uW);cv=max(cv,(1.-smoothstep(.35,.65,q9.g))*(1.-smoothstep(.25,.5,q9.r))*(1.-smoothstep(.2,.5,q9.b)));}co*=1.-cv*min(1.,uSnow*1.6);}
+    #endif
     
     #ifdef BAKE
     if(uSnow>.01||vU.y>.0){const float qe=.045;gH=SH(vG);gS=vec2(gH-SH(vG+vec2(qe,0.)),gH-SH(vG+vec2(0.,qe)))/qe;}
