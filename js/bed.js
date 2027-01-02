@@ -39,8 +39,10 @@ function light() { const m = new T.MeshLambertMaterial(); m.customProgramCacheKe
   outgoingLight+=sh+st*wet*wv*.5;}
   if(uMK.x>0.&&k1.w>.2&&k0.a<.6&&aC.b>.20){/* melted and frozen again: by day the road is a mirror here. Few and large, on the asphalt, none on the pavement */float w1=texture2D(tN,vG*.0205+.21).a;if(w1*.70+.27>uMK.y){vec4 w2=texture2D(tN,vG*.11+.4);float w=smoothstep(uMK.y,uMK.y+.05,w1*.70+w2.r*.20+(k1.z-.6)*.16)*(1.-min(1.,k0.a*1.6))*(1.-smoothstep(.62,.80,k1.w))*smoothstep(.3,.45,k1.w)*smoothstep(.20,.45,aC.b);if(w>.01){vec3 d=normalize(vec3(vG.x,0.,vG.y)-cameraPosition),e=mirG(vG,vec2(dc(k1.x),dc(k1.y))*.10+(w2.ra-.5)*.25,d);float el=dot(e,vec3(.3,.59,.11));outgoingLight=outgoingLight*(1.-w*uMK.x*(.14+.50*aC.b))+mix(vec3(el),e,.66)*w*uMK.x*uMK.z;}}}}
   #endif
+  #ifdef AIR
   {/* amber light beside blue night made the snow pink, and close under a lamp it was only white: both are held back on the ground */
   vec3 oL=outgoingLight;float mg=oL.r>oL.b?mix(oL.b,oL.r,.37):mix(oL.r,oL.b,.34);outgoingLight.g=max(oL.g,mg);float Lm=dot(outgoingLight,vec3(.3,.59,.11));outgoingLight*=mix(1.,1./(1.+max(0.,Lm-.34)*1.35),min(1.,k0.a*1.2)*(1.-smoothstep(.2,.5,aC.b)));}
+  #endif
   #include <opaque_fragment>`); }; return m; }
 // a tile of the city has come, or is gone. wet: open water moves, that stays live
 export function came(key, ms, uG, wet, hw, cx, cz) { gone(key); const m = paint(uG); skinOn(m); const c = ms.map((q, i) => { const e = new T.Mesh(q.geometry, m); q.updateWorldMatrix(true, false); e.matrixAutoUpdate = false; e.matrix.copy(q.matrixWorld); e.matrixWorldAutoUpdate = false; e.matrixWorld.copy(q.matrixWorld); e.frustumCulled = false; e.renderOrder = i; sc.add(e); return e; }); L.set(key, { ms, c, m, wet, full: ms[0].material, x0: cx - hw, x1: cx + hw, z0: cz - hw, z1: cz + hw, fresh: true }); }

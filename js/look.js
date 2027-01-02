@@ -8,8 +8,8 @@ C.shadowmap_pars_fragment += `
 #define AIR
 uniform highp sampler2DShadow shS,shT;uniform vec4 aC,aD,aG,aS,aW,aH,aL,aV;uniform sampler2D aN,aT;uniform vec4 aK;
 /* the two headlamps of a car: how much light each throws on this place. aH: middle of the nose, which way it looks. aL: left, right, how far apart, how strong */
-float twin(vec3 q){vec2 d=q.xz-aH.xy;float a=dot(d,aH.zw),b=dot(d,vec2(-aH.w,aH.z)),r=0.;if(a<.02||a>27.)return 0.;float w=.17+a*.150,t=a*.050;for(int i=0;i<2;i++){float s=i==0?-1.:1.,u=(b-s*(aL.z+t))/w,e=max(0.,1.-u*u);r+=(i==0?aL.x:aL.y)*(e*e*.62+exp(-u*u*7.)*.75);}
-return r*aL.w*smoothstep(0.,1.1,a)*(1.-smoothstep(13.,27.,a))/(1.+a*a*.006)*(1.-smoothstep(1.0+a*.02,2.1+a*.05,q.y));}
+float twin(vec3 q){vec2 d=q.xz-aH.xy;float a=dot(d,aH.zw),b=dot(d,vec2(-aH.w,aH.z)),r=0.;if(a<.02||a>31.)return 0.;float w=.19+a*.185,t=a*.050;for(int i=0;i<2;i++){float s=i==0?-1.:1.,u=(b-s*(aL.z+t))/w,e=max(0.,1.-u*u);r+=(i==0?aL.x:aL.y)*(e*e*.62+exp(-u*u*7.)*.75);}
+return r*aL.w*smoothstep(0.,1.1,a)*(1.-smoothstep(15.,31.,a))/(1.+a*a*.0042)*(1.-smoothstep(1.0+a*.02,2.1+a*.05,q.y));}
 /* the world in a shiny thing: sky, clouds, a row of roofs and trees, and the ground. g: how pale the ground is */
 vec3 envC(vec3 r,float g){vec3 h=aC.rgb,u=mix(h*1.05,h*vec3(.50,.64,.90),smoothstep(0.,.75,r.y));vec2 q=r.xz/(abs(r.y)+.35);u=mix(u,h*1.30,smoothstep(.44,.66,texture2D(aN,q*.09+aW.xy).a)*.6);float k=.05+.30*texture2D(aN,vec2(atan(r.z,r.x)*.30,.37)).r;u=mix(h*vec3(.24,.25,.27),u,smoothstep(k-.015,k+.03,r.y));return mix(h*g,u,smoothstep(-.04,.02,r.y));}
 /* a soft edge: five looks first; only where they disagree six more, turned a little from dot to dot. Needles get by with two */
@@ -35,13 +35,18 @@ swap('lights_fragment_begin', '\t\tRE_Direct( directLight,', '\t\tif(directLight
 swap('lights_fragment_begin', 'getSpotLightInfo( spotLight, geometryPosition, directLight );', `getSpotLightInfo( spotLight, geometryPosition, directLight );
 #ifdef AIR
 if(aL.x+aL.y>0.){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;float t=twin(q);directLight.color=spotLight.color*t;directLight.visible=t>.0005;vec3 n=normalize(vec3(aH.x-q.x,2.4,aH.y-q.z));directLight.direction=normalize((viewMatrix*vec4(n,0.)).xyz);}
+else{/* a torch on a shoulder: not too much right in front of his boots, and never on a face */directLight.color*=.20+.80*smoothstep(1.7,4.4,distance(spotLight.position,geometryPosition));
+#ifdef LIVING
+directLight.color*=1.-.6*smoothstep(1.38,1.47,vHy);
+#endif
+}
 #endif`);
 swap('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', `#if defined(AIR)&&defined(RE_Direct)
 if(aK.z>0.){vec3 q=-vViewPosition*mat3(viewMatrix)+cameraPosition;vec2 u=(q.xz-aK.xy)*aK.z;if(max(abs(u.x),abs(u.y))<.498&&q.y<4.5){vec4 t=textureLod(aT,u+.5,0.)*aK.w;if(t.b>.003){float l=t.a*10./t.b,v=(1.8-q.y-l*.31)/(l*.68+.05),e=1.-smoothstep(.25,1.,abs(v));
 #ifdef LIVING
 e*=1.-smoothstep(1.38,1.47,vHy);
 #endif
-vec2 d=t.rg/t.b*2.-1.;directLight.color=vec3(1.,.815,.578)*t.b*e;directLight.visible=e>.002;directLight.direction=normalize((viewMatrix*vec4(-d.x*l,1.8-q.y,-d.y*l,0.)).xyz);if(directLight.visible)RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}
+vec2 d=t.rg/t.b*2.-1.;directLight.color=vec3(1.,.815,.578)*t.b*e/(1.+t.b*.018);/* eight torches on one wall do not burn it white */directLight.visible=e>.002;directLight.direction=normalize((viewMatrix*vec4(-d.x*l,1.8-q.y,-d.y*l,0.)).xyz);if(directLight.visible)RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}
 #endif
 #if defined( RE_IndirectDiffuse )`);
 /* a lamp that is off costs nothing: asked once for the lamp, not worked out for every dot */
